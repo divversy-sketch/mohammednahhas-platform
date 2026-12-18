@@ -1,16 +1,31 @@
-# React + Vite
+# ربط أكواد QR بتاعة كتاب «أركان» بالمنصة
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## الطالب هيشوف إيه
+- كل QR في الكتاب بيفتح رابط زي `https://<موقعك>/nus/nus5-1`، يعني النص ده بس.
+- لو الطالب مش داخل بحسابه، بتظهر له صفحة تسجيل الدخول (أو حساب جديد)، وبعد الدخول بيروح على النص على طول.
+- الصفحة فيها: مشغّل صوت جوه المنصة (من غير درايف، ومن غير زرار تحميل، وفيه سرعة ٠٫٧٥ / ١ / ١٫٢٥ / ١٫٥)، والنص كامل، والشرح بيت بيت بالبلدي، والخلاصة. وكلها بنفس شكل الكتاب (عنابي وذهبي).
+- كل مرة يفتح نص بتتسجّل في حسابه، وبتظهر في «المحاضرات ← نصوصي» (النصوص اللي فتحها وسمعها بس).
+- الحساب اللي لسه بيتراجع (pending) أو المرفوض أو الموقوف بيشوف نفس رسالة المنصة العادية.
 
-Currently, two official plugins are available:
+## الأدمن
+في «التعليم ← نصوص الكتاب QR»:
+1. اضغط «استورد نصوص أركان (١٦ نص)» مرة واحدة. روابط درايف بتاعة التسجيلات موجودة فيها جاهزة.
+2. اضغط «انقل كل الصوتيات من درايف». Cloudinary هيسحب كل ملف بنفسه ويحفظه على حسابك، والطالب مش هيشوف درايف خالص.
+   - لازم ملفات درايف تكون متشاركة «أي حد معاه اللينك». لو ملف ما اتنقلش، نزّله وارفعه بزرار «ارفع ملف صوت» اللي جنب النص.
+3. لكل نص: نسخ الرابط، تحميل QR، فتح صفحة الطالب، تعديل الشرح، إخفاء وإظهار، وعدد الطلاب اللي فتحوه.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## التركيب (مرة واحدة)
+1. انسخ اللي في `files/` فوق مشروع المنصة بنفس المسارات (أو طبّق `book-texts.patch` بـ `git apply book-texts.patch`).
+2. انشر قواعد Firestore الجديدة: `npm run deploy:rules` (أو انسخ `firestore.rules` في Firebase Console ← Firestore ← Rules ← Publish).
+3. اعمل deploy على Vercel زي العادي (`git push` أو `vercel --prod`).
+4. صلاحيات: المالك بيشوف الصفحة على طول. أي مساعد اتحددت تابات له قبل كده لازم تضيف له «نصوص الكتاب QR» من «صلاحيات الأدمن».
 
-## React Compiler
+## الملفات اللي اتغيرت
+- جديد: `src/features/book-texts/` (صفحة الطالب، صفحة الأدمن، الخدمة، بيانات الـ١٦ نص، التصميم).
+- `src/student/app/StudentApp.jsx`: مسار `/nus/<id>` وتسجيل الدخول قبله.
+- `src/v2/student/nav.js` + `views/LearnView.jsx`: «نصوصي».
+- `src/services/cloudinaryUpload.js`: رفع من رابط (نقل من درايف).
+- تسجيل التاب: `adminPermissions.js`، `AdminSidebar.jsx`، `AdminCinema.jsx`، `adminPageMeta.js`، `AdminDashboardTabsLegacy.jsx`.
+- `firestore.rules`: `book_texts` (قراءة لأي طالب داخل بحسابه، والكتابة لأدمن المحتوى) و`book_text_views` (كل طالب يكتب ويقرا سجله هو بس).
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+اتجرّب: `npm run build` نجح، و`eslint` على الملفات الجديدة من غير أخطاء.

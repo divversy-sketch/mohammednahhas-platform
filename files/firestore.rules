@@ -1,0 +1,641 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // لا نعتمد على إيميل ثابت للمالك.
+    // مصدر الحقيقة هو مستند admins/{uid}.
+    function adminEmail() {
+      return false;
+    }
+
+    function adminDoc() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isAdmin() {
+      return adminDoc();
+    }
+
+    function adminPermissions() {
+      return adminDoc() && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions is list
+        ? get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions
+        : [];
+    }
+
+    function ownerAdmin() {
+      return adminDoc()
+        && (
+          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.adminRole == 'owner'
+          || adminPermissions().hasAny(['all'])
+        );
+    }
+
+    function hasAdminPermission(permission) {
+      return adminPermissions().hasAny(['all', permission]);
+    }
+
+    function canManageUsers() { return hasAdminPermission('manage_users'); }
+    function canReadUsers() { return isAdmin(); }
+    function canManageExams() { return hasAdminPermission('manage_exams') || hasAdminPermission('manage_exam_results'); }
+    function canManageContent() { return hasAdminPermission('manage_content') || hasAdminPermission('manage_courses'); }
+    function canManageHomework() { return hasAdminPermission('manage_homework'); }
+    function canManageSubscriptions() { return hasAdminPermission('manage_subscriptions') || hasAdminPermission('manage_payments'); }
+    function canManageMessages() { return hasAdminPermission('manage_messages') || hasAdminPermission('manage_notifications'); }
+    function canManageSettings() { return hasAdminPermission('manage_settings'); }
+    function canManageQuestionBank() { return hasAdminPermission('manage_question_bank') || hasAdminPermission('manage_exams'); }
+    function canManageSecurity() { return hasAdminPermission('manage_security') || hasAdminPermission('manage_exams'); }
+
+
+    function isPublicTarget() {
+      return resource.data.target == 'all' || resource.data.targetType == 'all' || resource.data.grade == 'all';
+    }
+
+    function isGradeTarget() {
+      return signedIn()
+        && (resource.data.target == 'grade' || resource.data.targetType == 'grade')
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && (
+          resource.data.grade == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.grade
+          || resource.data.targetGrade == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.grade
+        );
+    }
+
+    function isUserTarget() {
+      return signedIn()
+        && (
+          resource.data.userId == request.auth.uid
+          || resource.data.studentId == request.auth.uid
+          || resource.data.targetUserId == request.auth.uid
+        );
+    }
+
+    function canReadTargetedDocument() {
+      return isAdmin() || isPublicTarget() || isGradeTarget() || isUserTarget();
+    }
+
+    function changesAdminRoleFields() {
+      return request.resource.data.diff(resource.data).changedKeys().hasAny([
+        'role', 'isAdmin', 'adminRole', 'adminRoleLabel', 'permissions', 'allowedTabs',
+        'active', 'sourceUserId', 'roleUpdatedAt', 'roleUpdatedBy', 'roleRevokedAt', 'roleRevokedBy'
+      ]);
+    }
+
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function isParentAccount() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'parent';
+    }
+
+    function isParentOf(studentId) {
+      return isParentAccount()
+        && (
+          (exists(/databases/$(database)/documents/parent_links/$(userField('phone')))
+            && get(/databases/$(database)/documents/parent_links/$(userField('phone'))).data.get('studentIds', []).hasAny([studentId]))
+          || 
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.linkedStudentId == studentId
+          || (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.linkedStudentIds is list
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.linkedStudentIds.hasAny([studentId]))
+        );
+    }
+
+    function ownUserIdOnCreate() {
+      return signedIn()
+        && request.resource.data.userId == request.auth.uid;
+    }
+
+    function ownStudentIdOnCreate() {
+      return signedIn()
+        && request.resource.data.studentId == request.auth.uid;
+    }
+
+    function ownsExistingUserId() {
+      return signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == resource.data.userId;
+    }
+
+    function ownsExistingStudentId() {
+      return signedIn()
+        && resource.data.studentId == request.auth.uid
+        && request.resource.data.studentId == resource.data.studentId;
+    }
+
+    function studentExamProgressKeys() {
+      return [
+        'answers', 'answerText', 'essayAnswer', 'uploadedAnswerUrl', 'uploadedImages',
+        'localDraftSyncedAt', 'autosaveAt', 'lastSavedAt', 'updatedAt', 'submittedAt',
+        'status', 'timeLeft', 'remainingSeconds', 'remainingTime', 'currentQIndex',
+        'antiCheatWarnings', 'antiCheatLog', 'studentNotes',
+        'adminDecision', 'adminSecurityAction', 'resumeApproved',
+        'resumedAfterAdminApprovalAt', 'restartedByAdminDecisionAt', 'sourceVideoId',
+        'examId', 'studentName', 'startedAtMillis', 'totalTime', 'courseId', 'lessonId',
+        'securityHoldAt', 'securityReason', 'securityDecision', 'continuedAt',
+        'restartCount', 'restartedAfterSecurityAt',
+        // live monitor for the admin
+        'presence', 'lastSeenAt', 'leftAt', 'answeredCount', 'totalQuestions',
+        // قفل الامتحان على الموبايل (pinned / unavailable / web)
+        'examLock',
+        // تتبع الامتحان (ملخص للمراقبة اللايف)
+        'lastEvent', 'device', 'network', 'networkAt', 'appState', 'battery', 'questionTimes', 'answerChanges', 'trackVersion'
+      ];
+    }
+
+    // Written once by the exam runner when the student submits.
+    function studentExamCompletionKeys() {
+      return [
+        'score', 'mcqScore', 'total', 'totalPossible', 'timeTaken', 'hasEssay',
+        'startedFromVideo', 'branchStats', 'weakBranches', 'performanceAnalysis',
+        'percentage', 'examTitle', 'grade'
+      ];
+    }
+
+    function safeStudentExamResultUpdate() {
+      let changed = request.resource.data.diff(resource.data).changedKeys();
+      let wasCompleted = resource.data.get('status', '') == 'completed';
+      return ownsExistingStudentId()
+        && (wasCompleted
+          // a finished attempt can't be reopened or re-scored by the student
+          ? changed.hasOnly(['studentNotes', 'updatedAt', 'lastSavedAt'])
+          : changed.hasOnly(studentExamProgressKeys().concat(studentExamCompletionKeys())))
+        && (!changed.hasAny(['adminDecision'])
+          || (resource.data.adminDecision == 'continue' && request.resource.data.adminDecision == 'continue_consumed')
+          || (resource.data.adminDecision == 'restart' && request.resource.data.adminDecision == 'restart_consumed'))
+        && (!changed.hasAny(['adminSecurityAction'])
+          || (resource.data.adminSecurityAction == 'continue' && request.resource.data.adminSecurityAction == 'continue_consumed')
+          || (resource.data.adminSecurityAction == 'restart' && request.resource.data.adminSecurityAction == 'restart_consumed'))
+        && (!changed.hasAny(['resumeApproved']) || request.resource.data.resumeApproved == false);
+    }
+
+    function safeStudentSubmissionUpdate() {
+      return ownsExistingStudentId()
+        && resource.data.get('reviewStatus', 'submitted') == 'submitted'
+        && request.resource.data.diff(resource.data).changedKeys().hasOnly([
+          'answerText', 'answerImage', 'reviewStatus', 'submittedAt', 'updatedAt',
+          'studentName', 'assignmentTitle', 'grade', 'branch', 'totalMarks', 'assignmentId'
+        ])
+        && request.resource.data.reviewStatus == 'submitted';
+    }
+
+    function safeLessonProgressUpdate() {
+      return ownsExistingUserId()
+        && request.resource.data.diff(resource.data).changedKeys().hasOnly([
+          'watchPercent', 'watchedPercent', 'maxWatchedSeconds', 'watchTime', 'videoDuration',
+          'examUnlocked', 'completed', 'completedAt', 'updatedAt', 'lastPosition',
+          'progress', 'courseId', 'lessonId', 'partsDone'
+        ]);
+    }
+
+    function safeVideoViewUpdate() {
+      return ownsExistingUserId()
+        && request.resource.data.diff(resource.data).changedKeys().hasOnly([
+          'userName', 'videoTitle', 'viewedAt', 'lastPositionSeconds', 'maxWatchedSeconds',
+          'estimatedDuration', 'watchedPercent', 'watchPercent', 'linkedExamId', 'updatedAt',
+          'progress', 'completed', 'watchedSeconds', 'lastPosition', 'videoId', 'viewCount'
+        ]);
+    }
+
+    function userField(name) {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get(name, '');
+    }
+
+    function safeOwnerProgressUpdate() {
+      return ownsExistingUserId()
+        && request.resource.data.diff(resource.data).changedKeys().hasOnly([
+          'progress', 'completed', 'completedLessons', 'watchedSeconds', 'lastPosition',
+          'notes', 'updatedAt', 'lastUpdatedAt', 'finishedAt', 'timeSpent', 'answers',
+          'status', 'score', 'totalScore'
+        ]);
+    }
+
+    match /admins/{adminId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if ownerAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin() || isParentOf(userId);
+      allow create: if isOwner(userId)
+        && request.resource.data.role == 'student'
+        && request.resource.data.status in ['pending', 'active'];
+      allow update: if ownerAdmin()
+        || (canManageUsers() && !changesAdminRoleFields())
+        || (isOwner(userId)
+          && request.resource.data.diff(resource.data).changedKeys().hasOnly([
+            'name', 'phone', 'parentPhone', 'grade', 'photoURL', 'updatedAt',
+            'lastLoginAt', 'deviceInfo', 'notificationToken', 'requestedGrade', 'gradeUpdateStatus',
+            'profileUpdatedAt', 'profileChange'
+          ])
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.status == resource.data.status
+          && request.resource.data.subscriptionStatus == resource.data.subscriptionStatus);
+      allow delete: if canManageUsers();
+    }
+
+    match /content/{docId} {
+      allow read: if true;
+      allow write: if canManageContent();
+    }
+
+    // ملفات الـHTML (دروس تفاعلية وامتحانات الحصة) متخزنة لوحدها عشان قايمة المحتوى تفضل خفيفة
+    match /content_html/{docId} {
+      allow read: if true;
+      allow write: if canManageContent();
+    }
+
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if canManageSettings();
+    }
+
+    match /exams/{docId} {
+      allow read: if signedIn();
+      allow write: if canManageExams();
+    }
+
+    match /exam_settings/{docId} {
+      allow read: if signedIn();
+      allow write: if canManageExams();
+    }
+
+    match /announcements/{docId} {
+      allow read: if signedIn();
+      allow write: if canManageMessages();
+    }
+
+    match /quotes/{docId} {
+      allow read: if signedIn();
+      allow write: if canManageMessages();
+    }
+
+    match /auto_replies/{docId} {
+      allow read: if signedIn();
+      allow write: if canManageMessages();
+    }
+
+    match /exam_access_overrides/{docId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.studentId == request.auth.uid);
+      allow create, update, delete: if canManageExams();
+    }
+
+    match /exam_results/{docId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.studentId == request.auth.uid) || isParentOf(resource.data.studentId);
+      allow create: if ownStudentIdOnCreate();
+      allow update: if canManageExams() || safeStudentExamResultUpdate();
+      allow delete: if canManageExams();
+    }
+
+    // تتبع الامتحان: دفعات أحداث بيكتبها الطالب لنفسه بس، والأدمن بيقراها
+    match /exam_events/{docId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.studentId == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.studentId == request.auth.uid
+        && request.resource.data.events is list
+        && request.resource.data.events.size() <= 400;
+      allow update, delete: if canManageExams();
+    }
+
+    match /attempts/{docId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if ownUserIdOnCreate();
+      allow update: if isAdmin() || safeOwnerProgressUpdate();
+      allow delete: if canManageExams();
+    }
+
+    match /student_mistakes/{docId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if ownUserIdOnCreate();
+      allow update, delete: if canManageQuestionBank();
+    }
+
+    match /smart_homeworks/{docId} {
+      allow read: if signedIn();
+      allow write: if canManageHomework();
+
+      match /private/{privateDocId} {
+        allow read, write: if canManageHomework();
+      }
+    }
+
+    // نصوص الكتاب (QR): كل نص صفحة على /nus/<id>. الطالب لازم يكون داخل بحسابه.
+    match /book_texts/{textId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.get('published', true) != false);
+      allow write: if canManageContent();
+    }
+
+    // سجل فتح الطالب لكل نص: مستند واحد لكل طالب في كل نص ({textId}_{uid}).
+    match /book_text_views/{viewId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create, update: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && viewId == request.resource.data.textId + '_' + request.auth.uid;
+      allow delete: if canManageContent();
+    }
+
+    match /homework_results/{docId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.studentId == request.auth.uid) || isParentOf(resource.data.studentId);
+      // نتائج واجب QR تكتب من Cloud Function فقط حتى لا يرى الطالب نموذج الإجابة ولا يزوّر الدرجة.
+      allow create, update, delete: if canManageHomework();
+    }
+
+    match /assignments/{docId} {
+      allow read: if signedIn();
+      allow write: if canManageHomework();
+    }
+
+    match /assignment_submissions/{docId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.studentId == request.auth.uid) || isParentOf(resource.data.studentId);
+      allow create: if ownStudentIdOnCreate();
+      allow update: if canManageHomework() || safeStudentSubmissionUpdate();
+      allow delete: if canManageHomework();
+    }
+
+    match /attendance_records/{docId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.studentId == request.auth.uid) || isParentOf(resource.data.studentId);
+      allow create, update, delete: if canManageUsers();
+    }
+
+    match /video_views/{docId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if ownUserIdOnCreate();
+      allow update: if isAdmin() || safeVideoViewUpdate();
+      allow delete: if canManageExams();
+    }
+
+    match /video_notes/{docId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if ownUserIdOnCreate();
+      allow update, delete: if isAdmin() || ownsExistingUserId();
+    }
+
+    match /question_bank/{docId} {
+      allow read: if isAdmin();
+      allow write: if canManageQuestionBank();
+    }
+
+    match /lesson_explanations/{docId} {
+      allow read: if signedIn();
+      allow write: if canManageContent();
+    }
+
+    match /subscription_codes/{docId} {
+      allow read: if signedIn();
+      allow create, delete: if canManageSubscriptions();
+      allow update: if canManageSubscriptions()
+        || (signedIn()
+          && ((resource.data.isUsed == false && request.resource.data.isUsed == true)
+              || (resource.data.used == false && request.resource.data.used == true))
+          && (request.resource.data.usedBy == request.auth.uid || request.resource.data.usedById == request.auth.uid)
+          && request.resource.data.diff(resource.data).changedKeys().hasOnly(['isUsed', 'used', 'usedBy', 'usedById', 'usedAt', 'updatedAt']));
+    }
+
+    match /courseAccessCodes/{codeId} {
+      allow read, write: if canManageSubscriptions() || canManageContent();
+    }
+
+    match /banned_users/{docId} {
+      allow read: if isAdmin();
+      allow write: if canManageSecurity() || canManageUsers();
+    }
+
+    match /notifications/{docId} {
+      // audience is 'all', a grade code, or 'user:<uid>'
+      allow read: if canReadTargetedDocument()
+        || resource.data.audience == 'all'
+        || (signedIn() && resource.data.audience == 'user:' + request.auth.uid)
+        || (signedIn() && resource.data.audience == userField('grade'))
+        // الجديد: كل الطلبة / صف / طلبة معيّنين في قايمة واحدة
+        || (signedIn() && resource.data.audienceKeys is list
+            && resource.data.audienceKeys.hasAny(['all', 'user:' + request.auth.uid, 'grade:' + userField('grade')]));
+      allow write: if canManageMessages();
+    }
+
+    match /student_groups/{groupId} {
+      allow read: if isAdmin() || signedIn();
+      allow write: if canManageUsers();
+    }
+
+    match /student_messages/{messageId} {
+      allow read: if canReadTargetedDocument()
+        || resource.data.audience == 'all'
+        || (signedIn() && request.auth.uid in resource.data.userIds);
+      allow create: if canManageMessages() || (signedIn() && request.resource.data.userId == request.auth.uid && request.resource.data.kind == 'support');
+      allow update, delete: if canManageMessages();
+    }
+
+
+    // Written only by the syncLeaderboardEntry Cloud Function: short name, grade, average.
+    match /leaderboard_entries/{studentId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /live_classes/{classId} {
+      allow read: if signedIn();
+      allow create, update, delete: if canManageContent();
+    }
+
+    match /certificates/{certificateId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isAdmin() || (signedIn() && request.resource.data.userId == request.auth.uid);
+      allow update, delete: if canManageUsers() || canManageExams();
+    }
+
+    match /notification_tokens/{docId} {
+      allow read: if isAdmin();
+      allow create, update: if ownUserIdOnCreate();
+      allow delete: if canManageMessages() || (signedIn() && resource.data.userId == request.auth.uid);
+    }
+
+    match /messages/{docId} {
+      allow create: if true;
+      allow read: if isAdmin();
+      allow update, delete: if canManageMessages();
+    }
+
+    match /student_chats/{studentId} {
+      allow read: if isAdmin() || isOwner(studentId);
+      allow create, update: if canManageMessages() || isOwner(studentId);
+      allow delete: if canManageMessages();
+
+      match /messages/{messageId} {
+        allow read: if isAdmin() || isOwner(studentId);
+        allow create: if canManageMessages() || isOwner(studentId);
+        allow update, delete: if canManageMessages();
+      }
+    }
+
+    match /password_reset_requests/{docId} {
+      // الطالب غير مسجل دخول عند نسيان كلمة السر، لذلك نسمح بإنشاء طلب فقط.
+      // القراءة/المراجعة/الحذف للأدمن فقط، وتغيير كلمة السر الفعلي يتم من Cloud Function.
+      allow create: if request.resource.data.email is string
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly(['email', 'name', 'status', 'source', 'createdAt', 'updatedAt']);
+      allow read: if isAdmin();
+      allow update, delete: if canManageUsers() || canManageMessages();
+    }
+
+    match /payment_requests/{docId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending';
+      allow update, delete: if canManageSubscriptions();
+    }
+
+    match /debug_logs/{docId} {
+      allow create: if signedIn();
+      allow read: if isAdmin();
+      allow update, delete: if canManageSecurity();
+    }
+
+    match /system_errors/{docId} {
+      allow create: if signedIn();
+      allow read: if isAdmin();
+      allow update, delete: if canManageSecurity();
+    }
+
+    match /performance_metrics/{docId} {
+      allow create: if signedIn();
+      allow read: if isAdmin();
+      allow update, delete: if canManageSecurity();
+    }
+
+    match /migration_reports/{docId} {
+      allow read: if isAdmin();
+      allow write: if canManageSecurity();
+    }
+
+    match /admin_audit_logs/{docId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /admin_client_logs/{docId} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    match /platform_settings/{docId} {
+      allow read: if true;
+      allow write: if canManageSettings();
+    }
+
+    match /courses/{courseId} {
+      allow read: if signedIn();
+      allow write: if canManageContent();
+
+      match /modules/{moduleId} {
+        allow read: if signedIn();
+        allow write: if canManageContent();
+
+        match /lessons/{lessonId} {
+          allow read: if signedIn();
+          allow write: if canManageContent();
+        }
+      }
+    }
+
+    match /enrollments/{enrollmentId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isAdmin();
+      allow update: if isAdmin() || safeOwnerProgressUpdate();
+      allow delete: if canManageExams();
+    }
+
+    match /lessonProgress/{progressId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if ownUserIdOnCreate();
+      allow update: if isAdmin() || safeLessonProgressUpdate();
+      allow delete: if canManageExams();
+    }
+
+    match /lessonUnlockOverrides/{overrideId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow write: if canManageContent();
+    }
+
+    match /examResults/{resultId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if ownUserIdOnCreate();
+      allow update: if isAdmin() || safeOwnerProgressUpdate();
+      allow delete: if canManageExams();
+    }
+
+    // Features removed from the cleaned platform: keep blocked unless you re-enable them intentionally.
+    match /live_sessions/{document=**} { allow read, write: if false; }
+    match /live_attendance/{document=**} { allow read, write: if false; }
+    match /ai_usage/{document=**} { allow read, write: if false; }
+    match /ai_exam_results/{document=**} { allow read, write: if false; }
+    match /ai_generated_exams/{document=**} { allow read, write: if false; }
+    match /rafiq_lessons/{document=**} { allow read, write: if false; }
+    match /rafiq_questions/{document=**} { allow read, write: if false; }
+    match /rafiq_question_bank/{document=**} { allow read, write: if false; }
+    match /rafiq_unanswered_questions/{document=**} { allow read, write: if false; }
+    match /rafiq_answered_questions/{document=**} { allow read, write: if false; }
+    match /rafiq_interactions/{document=**} { allow read, write: if false; }
+    match /rafiq_student_weak_points/{document=**} { allow read, write: if false; }
+    match /student_questions_log/{document=**} { allow read, write: if false; }
+
+
+    // المعلم الذكي وبوابة ولي الأمر
+    match /smart_teacher_groups/{groupId} {
+      allow read: if signedIn();
+      allow create, update, delete: if canManageContent() || canManageExams();
+    }
+
+    match /smart_teacher_attempts/{attemptId} {
+      allow create: if signedIn() && request.resource.data.studentId == request.auth.uid;
+      allow read: if isAdmin() || (signedIn() && resource.data.studentId == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+
+    match /parent_links/{phone} {
+      allow read: if isAdmin() || (signedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.phone == phone);
+      allow write: if isAdmin();
+    }
+
+    match /review_questions/{docId} {
+      allow read: if signedIn();
+      allow write: if canManageContent() || canManageExams();
+    }
+    match /files/{docId} {
+      allow read: if resource.data.isPublic == true || signedIn();
+      allow write: if canManageContent();
+    }
+    match /subscription_plans/{docId} {
+      allow read: if signedIn();
+      allow write: if canManageSubscriptions();
+    }
+    match /course_units/{docId} {
+      allow read: if signedIn();
+      allow write: if canManageContent();
+    }
+    match /exam_drafts/{docId} { allow read, write: if canManageExams(); }
+    match /smart_exam_drafts/{docId} { allow read, write: if canManageExams(); }
+    match /platform_settings_history/{docId} { allow read, write: if canManageSettings(); }
+    match /internal_notifications/{docId} { allow read, write: if isAdmin(); }
+
+    // سجلات السنتر وتواصل أولياء الأمور (إدارة فقط)
+    match /parent_message_log/{docId} { allow read, write: if isAdmin(); }
+    match /parent_reports/{docId} { allow read, write: if isAdmin(); }
+    match /parent_access_codes/{docId} { allow read, write: if isAdmin(); }
+    match /center_attendance/{docId} { allow read, write: if isAdmin(); }
+    match /center_payments/{docId} { allow read, write: if isAdmin(); }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

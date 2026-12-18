@@ -1,0 +1,1492 @@
+diff --git a/firestore.rules b/firestore.rules
+index 0f2abe9..e08f338 100644
+--- a/firestore.rules
++++ b/firestore.rules
+@@ -328,6 +328,21 @@ service cloud.firestore {
+       }
+     }
+ 
++    // نصوص الكتاب (QR): كل نص صفحة على /nus/<id>. الطالب لازم يكون داخل بحسابه.
++    match /book_texts/{textId} {
++      allow read: if isAdmin() || (signedIn() && resource.data.get('published', true) != false);
++      allow write: if canManageContent();
++    }
++
++    // سجل فتح الطالب لكل نص: مستند واحد لكل طالب في كل نص ({textId}_{uid}).
++    match /book_text_views/{viewId} {
++      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
++      allow create, update: if signedIn()
++        && request.resource.data.userId == request.auth.uid
++        && viewId == request.resource.data.textId + '_' + request.auth.uid;
++      allow delete: if canManageContent();
++    }
++
+     match /homework_results/{docId} {
+       allow read: if isAdmin() || (signedIn() && resource.data.studentId == request.auth.uid) || isParentOf(resource.data.studentId);
+       // نتائج واجب QR تكتب من Cloud Function فقط حتى لا يرى الطالب نموذج الإجابة ولا يزوّر الدرجة.
+diff --git a/src/admin/components/AdminSidebar.jsx b/src/admin/components/AdminSidebar.jsx
+index fcad18b..0bde805 100644
+--- a/src/admin/components/AdminSidebar.jsx
++++ b/src/admin/components/AdminSidebar.jsx
+@@ -8,7 +8,7 @@ export { TAB_ICONS, getLabel };
+ const TAB_ICONS = {
+   dashboard: 'activity', follow_up: 'target', users: 'graduation', all_users: 'users', password_resets: 'key',
+   payments: 'card', subscriptions_legacy: 'wallet', finance_dashboard: 'card', courses: 'book', content: 'layers',
+-  exams: 'file', question_bank: 'clipboard', smart_teacher: 'brain', parent_portal: 'users', smart_exam_engine: 'brain', assignments: 'clipboard', smart_hw: 'qr',
++  exams: 'file', question_bank: 'clipboard', smart_teacher: 'brain', parent_portal: 'users', smart_exam_engine: 'brain', assignments: 'clipboard', smart_hw: 'qr', book_texts: 'book',
+   mistakes_admin: 'target', student_reports: 'trophy', student_groups: 'users', messages_center: 'message',
+   notifications_admin: 'bell', security_center: 'shield', video_security: 'lock', app_convert: 'phone',
+   admin_roles: 'shield', audit_logs: 'activity', platform_settings: 'settings',
+@@ -17,7 +17,7 @@ const TAB_ICONS = {
+ const GROUPS = [
+   { title: 'الرئيسية', tabs: ['dashboard', 'follow_up'] },
+   { title: 'الطلاب', tabs: ['users', 'all_users', 'student_groups', 'parent_portal', 'password_resets'] },
+-  { title: 'التعليم', tabs: ['courses', 'content', 'assignments', 'smart_hw'] },
++  { title: 'التعليم', tabs: ['courses', 'content', 'assignments', 'smart_hw', 'book_texts'] },
+   { title: 'الاختبارات', tabs: ['exams', 'question_bank', 'smart_teacher', 'smart_exam_engine', 'mistakes_admin', 'student_reports'] },
+   { title: 'الماليات', tabs: ['payments', 'subscriptions_legacy', 'finance_dashboard'] },
+   { title: 'التواصل', tabs: ['messages_center', 'notifications_admin'] },
+diff --git a/src/admin/v2/AdminCinema.jsx b/src/admin/v2/AdminCinema.jsx
+index 424416a..e5971f7 100644
+--- a/src/admin/v2/AdminCinema.jsx
++++ b/src/admin/v2/AdminCinema.jsx
+@@ -18,7 +18,7 @@ import { AdminInboxButton } from './AdminInbox.jsx';
+ export const ADMIN_GROUPS = [
+   { key: 'home', title: 'القيادة', icon: 'chart', tabs: ['dashboard', 'follow_up'] },
+   { key: 'students', title: 'الطلاب', icon: 'users', tabs: ['users', 'all_users', 'student_groups', 'parent_portal', 'password_resets'] },
+-  { key: 'teach', title: 'التعليم', icon: 'book', tabs: ['courses', 'content', 'assignments', 'smart_hw'] },
++  { key: 'teach', title: 'التعليم', icon: 'book', tabs: ['courses', 'content', 'assignments', 'smart_hw', 'book_texts'] },
+   { key: 'exams', title: 'الاختبارات', icon: 'exam', tabs: ['exam_live', 'exams', 'question_bank', 'smart_teacher', 'smart_exam_engine', 'mistakes_admin', 'student_reports'] },
+   { key: 'money', title: 'الماليات', icon: 'wallet', tabs: ['payments', 'subscriptions_legacy', 'finance_dashboard'] },
+   { key: 'talk', title: 'التواصل', icon: 'message', tabs: ['messages_center', 'notifications_admin'] },
+@@ -28,7 +28,7 @@ export const ADMIN_GROUPS = [
+ export const ADMIN_TAB_ICON = {
+   dashboard: 'chart', follow_up: 'target', users: 'grade', all_users: 'users', password_resets: 'key',
+   payments: 'wallet', subscriptions_legacy: 'ticket', finance_dashboard: 'trend', courses: 'book', content: 'layers',
+-  exam_live: 'live', exams: 'exam', question_bank: 'fileText', smart_teacher: 'spark', parent_portal: 'user', smart_exam_engine: 'rocket', assignments: 'file', smart_hw: 'qr',
++  exam_live: 'live', exams: 'exam', question_bank: 'fileText', smart_teacher: 'spark', parent_portal: 'user', smart_exam_engine: 'rocket', assignments: 'file', smart_hw: 'qr', book_texts: 'book',
+   mistakes_admin: 'mistake', student_reports: 'trophy', student_groups: 'users', messages_center: 'message',
+   notifications_admin: 'bell', security_center: 'shield', video_security: 'lock', app_convert: 'phone',
+   admin_roles: 'key', audit_logs: 'fileText', platform_settings: 'settings',
+diff --git a/src/admin/v2/adminPageMeta.js b/src/admin/v2/adminPageMeta.js
+index 6b04c66..bf9744e 100644
+--- a/src/admin/v2/adminPageMeta.js
++++ b/src/admin/v2/adminPageMeta.js
+@@ -134,6 +134,11 @@ export const adminPageMeta = {
+     title: 'إعدادات المنصة',
+     description: 'تصميم المنصة الافتراضي، الوضع النهاري والليلي، وبيانات المنصة العامة.',
+   },
++  book_texts: {
++    eyebrow: 'الكتاب',
++    title: 'نصوص الكتاب QR',
++    description: 'كل نص له QR لوحده: الطالب يدخل بحسابه ويسمع النص ويقرا شرحه على المنصة.',
++  },
+   smart_teacher: {
+     eyebrow: 'مساعد ذكي',
+     title: 'المعلم الذكي',
+diff --git a/src/config/adminPermissions.js b/src/config/adminPermissions.js
+index 2f6b15d..a24c56b 100644
+--- a/src/config/adminPermissions.js
++++ b/src/config/adminPermissions.js
+@@ -37,6 +37,7 @@ export const ADMIN_TAB_LABELS = Object.freeze({
+   exam_live: 'مراقبة الامتحانات لايف',
+   exams: 'الامتحانات والنتائج',
+   smart_hw: 'الواجب الذكي QR',
++  book_texts: 'نصوص الكتاب QR',
+   content: 'المحتوى',
+   courses: 'الكورسات التعليمية',
+   mistakes_admin: 'بنك الأخطاء',
+@@ -49,7 +50,7 @@ export const ROLE_TAB_ACCESS = Object.freeze({
+   manager: Object.keys(ADMIN_TAB_LABELS).filter((tab) => !['admin_roles'].includes(tab)),
+   exams_supervisor: ['dashboard', 'follow_up', 'exams', 'question_bank', 'smart_exam_engine', 'security_center', 'video_security', 'student_reports', 'mistakes_admin'],
+   students_supervisor: ['dashboard', 'follow_up', 'users', 'all_users', 'student_reports', 'student_groups', 'parent_portal', 'messages_center', 'notifications_admin', 'password_resets'],
+-  content_supervisor: ['dashboard', 'content', 'courses', 'assignments', 'smart_hw', 'question_bank', 'smart_teacher', 'notifications_admin'],
++  content_supervisor: ['dashboard', 'content', 'courses', 'assignments', 'smart_hw', 'book_texts', 'question_bank', 'smart_teacher', 'notifications_admin'],
+   finance_supervisor: ['dashboard', 'payments', 'subscriptions_legacy', 'finance_dashboard', 'all_users'],
+   support: ['dashboard', 'users', 'all_users', 'messages_center', 'password_resets', 'notifications_admin'],
+ });
+diff --git a/src/features/admin-dashboard/tabs/legacy/AdminDashboardTabsLegacy.jsx b/src/features/admin-dashboard/tabs/legacy/AdminDashboardTabsLegacy.jsx
+index e99d67f..ab82f25 100644
+--- a/src/features/admin-dashboard/tabs/legacy/AdminDashboardTabsLegacy.jsx
++++ b/src/features/admin-dashboard/tabs/legacy/AdminDashboardTabsLegacy.jsx
+@@ -46,6 +46,7 @@ import { AdminGlobalSearch, AdminLiveClassesPanel, AdminCertificatesPanel, Admin
+ import AdminAllUsersTab from '../users/AdminAllUsersTab.jsx';
+ import AdminSmartTeacherManager from '@features/smart-teacher/AdminSmartTeacherManager.jsx';
+ import AdminParentLinkManager from '@features/smart-teacher/AdminParentLinkManager.jsx';
++import AdminBookTextsManager from '@features/book-texts/AdminBookTextsManager.jsx';
+ import AdminDashboardOverviewTab from '../dashboard/AdminDashboardOverviewTab.jsx';
+ 
+ import AdminDashboardTab from '../split/AdminDashboardTab.jsx';
+@@ -373,6 +374,8 @@ export default function AdminDashboardTabs({ ctx }) {
+ 
+           {activeTab === 'parent_portal' && <AdminParentLinkManager />}
+ 
++          {activeTab === 'book_texts' && <AdminBookTextsManager />}
++
+           <AdminSmartExamEngineTab ctx={tabCtx} />
+ 
+           <AdminStudentReportsTab ctx={tabCtx} />
+diff --git a/src/features/book-texts/AdminBookTextsManager.jsx b/src/features/book-texts/AdminBookTextsManager.jsx
+new file mode 100644
+index 0000000..9d79f5b
+--- /dev/null
++++ b/src/features/book-texts/AdminBookTextsManager.jsx
+@@ -0,0 +1,268 @@
++// صفحة الأدمن «نصوص الكتاب QR»: كل نص له رابط وQR خاص بيه على المنصة (/nus/<id>).
++// من هنا: استيراد نصوص الكتاب، رفع الصوت على Cloudinary (أو نقله من درايف بضغطة)، نسخ الرابط، تحميل QR، إخفاء وتعديل.
++import { useCallback, useEffect, useMemo, useState } from 'react';
++import { BookOpen, ClipboardList, Download, Edit, Eye, ExternalLink, Loader2, PlusCircle, QrCode, RefreshCw, Save, Upload, X } from '../../shared/icons/lucide-shim.jsx';
++import { platformConfirm, platformNotify } from '../../shared/core/platformShared.jsx';
++import { uploadRemoteUrlToCloudinary, uploadToCloudinary } from '../../services/cloudinaryUpload.js';
++import {
++  bookTextLink, countBookTextViews, driveDownloadUrl, driveIdFrom, importBookTexts, listBookTexts, saveBookText, toArabicDigits as AN,
++} from './bookTexts.service.js';
++
++const FOLDER = 'nahhas-platform/book-texts';
++const qrUrl = (link, size = 180) => `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&margin=8&data=${encodeURIComponent(link)}`;
++const notify = (m, t = 'info') => platformNotify(m, t);
++
++async function downloadQr(link, name) {
++  try {
++    const res = await fetch(qrUrl(link, 600));
++    const blob = await res.blob();
++    const a = document.createElement('a');
++    a.href = URL.createObjectURL(blob);
++    a.download = `${name}-qr.png`;
++    a.click();
++    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
++  } catch {
++    window.open(qrUrl(link, 600), '_blank', 'noopener');
++  }
++}
++
++function Badge({ ok, yes, no }) {
++  return <span className={`text-xs px-2 py-1 rounded-full font-bold ${ok ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>{ok ? yes : no}</span>;
++}
++
++function Editor({ text, onClose, onSaved }) {
++  const [d, setD] = useState(() => ({
++    title: text.title || '', unit: text.unit || '', no: text.no || 1, order: text.order ?? 99, intro: text.intro || '', sum: text.sum || '',
++    items: (text.items || []).map((it) => ({ v: it.v || '', e: it.e || '' })),
++  }));
++  const [saving, setSaving] = useState(false);
++  const setItem = (i, k, v) => setD((x) => ({ ...x, items: x.items.map((it, j) => (j === i ? { ...it, [k]: v } : it)) }));
++  const save = async () => {
++    setSaving(true);
++    try {
++      await saveBookText(text.id, { ...d, no: Number(d.no) || 1, order: Number(d.order) || 0, items: d.items.filter((it) => it.v.trim()) });
++      notify('اتحفظ النص.', 'success');
++      onSaved();
++    } catch (e) { console.error(e); notify('الحفظ ما نجحش.', 'error'); } finally { setSaving(false); }
++  };
++  return (
++    <div className="fixed inset-0 z-[80] bg-black/40 flex items-start justify-center overflow-y-auto p-3" role="dialog" aria-modal="true" aria-label={`تعديل ${text.title}`}>
++      <div className="bg-white rounded-3xl w-full max-w-3xl p-4 md:p-6 my-6 space-y-3" dir="rtl">
++        <div className="flex items-center justify-between"><h3 className="font-black text-xl">تعديل: {text.title}</h3><button type="button" onClick={onClose} aria-label="إغلاق" className="p-2 rounded-xl hover:bg-slate-100"><X /></button></div>
++        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
++          <label className="md:col-span-2 text-xs font-black text-slate-500">العنوان<input className="border p-3 rounded-xl w-full text-base text-slate-900" value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} /></label>
++          <label className="text-xs font-black text-slate-500">رقم النص<input type="number" min="1" className="border p-3 rounded-xl w-full text-base text-slate-900" value={d.no} onChange={(e) => setD({ ...d, no: e.target.value })} /></label>
++          <label className="text-xs font-black text-slate-500">الترتيب<input type="number" className="border p-3 rounded-xl w-full text-base text-slate-900" value={d.order} onChange={(e) => setD({ ...d, order: e.target.value })} /></label>
++          <label className="md:col-span-4 text-xs font-black text-slate-500">الوحدة<input className="border p-3 rounded-xl w-full text-base text-slate-900" value={d.unit} onChange={(e) => setD({ ...d, unit: e.target.value })} /></label>
++          <label className="md:col-span-4 text-xs font-black text-slate-500">المقدمة «بالبلدي كده»<textarea className="border p-3 rounded-xl w-full h-20 text-base text-slate-900" value={d.intro} onChange={(e) => setD({ ...d, intro: e.target.value })} /></label>
++        </div>
++        <p className="text-xs text-slate-500">البيت: اكتب الشطرين وبينهم ✽ . الكلمة اللي بين «» بتظهر ملوّنة للطالب.</p>
++        {d.items.map((it, i) => (
++          <div key={i} className="border rounded-2xl p-3 space-y-2 bg-slate-50">
++            <div className="flex items-center justify-between"><b className="text-sm">بيت {AN(i + 1)}</b><button type="button" className="text-xs text-red-600 font-bold" onClick={() => setD((x) => ({ ...x, items: x.items.filter((_, j) => j !== i) }))}>حذف</button></div>
++            <input className="border p-2 rounded-xl w-full" aria-label={`البيت ${i + 1}`} value={it.v} onChange={(e) => setItem(i, 'v', e.target.value)} />
++            <textarea className="border p-2 rounded-xl w-full h-20" aria-label={`شرح البيت ${i + 1}`} value={it.e} onChange={(e) => setItem(i, 'e', e.target.value)} />
++          </div>
++        ))}
++        <button type="button" className="bg-slate-100 px-4 py-2 rounded-xl text-sm font-black flex items-center gap-2" onClick={() => setD((x) => ({ ...x, items: [...x.items, { v: '', e: '' }] }))}><PlusCircle size={16} /> إضافة بيت</button>
++        <label className="block text-xs font-black text-slate-500">الخلاصة<textarea className="border p-3 rounded-xl w-full h-20 text-base text-slate-900" value={d.sum} onChange={(e) => setD({ ...d, sum: e.target.value })} /></label>
++        <div className="flex gap-2 justify-end">
++          <button type="button" onClick={onClose} className="px-4 py-3 rounded-2xl font-black bg-slate-100">إلغاء</button>
++          <button type="button" disabled={saving} onClick={save} className="px-6 py-3 rounded-2xl font-black bg-blue-700 text-white flex items-center gap-2">{saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} حفظ</button>
++        </div>
++      </div>
++    </div>
++  );
++}
++
++function TextCard({ t, views, busy, progress, onUpload, onDrive, onDriveUrl, onToggle, onEdit, onRemoveAudio }) {
++  const link = bookTextLink(t.id);
++  const [drive, setDrive] = useState(t.driveUrl || '');
++  useEffect(() => setDrive(t.driveUrl || ''), [t.driveUrl]);
++  return (
++    <div className={`bg-white rounded-3xl border p-4 shadow-sm grid grid-cols-1 lg:grid-cols-[1fr_170px] gap-4 ${t.published === false ? 'opacity-70' : ''}`}>
++      <div className="space-y-3">
++        <div className="flex flex-wrap items-center gap-2">
++          <span className="text-xs bg-slate-900 text-white px-2 py-1 rounded-full font-bold">نص {AN(t.no)}</span>
++          <h4 className="font-black text-lg text-slate-900">{t.title}</h4>
++          <span className="text-xs bg-slate-100 px-2 py-1 rounded-full font-bold">{t.unit}</span>
++          <Badge ok={Boolean(t.audioUrl)} yes="الصوت على المنصة ✓" no="لسه من غير صوت" />
++          <Badge ok={t.published !== false} yes="ظاهر للطلاب" no="مخفي" />
++          <span className="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded-full font-bold">فتحه {views == null ? '…' : AN(views)} طالب</span>
++        </div>
++        <code className="block bg-slate-50 border rounded-xl p-2 text-xs break-all select-all" dir="ltr">{link}</code>
++        {t.audioUrl
++          ? <audio src={t.audioUrl} controls preload="none" className="w-full" />
++          : <p className="text-xs text-slate-500">ارفع ملف الصوت، أو حط رابط درايف واضغط «انقله من درايف».</p>}
++        <div className="flex flex-col md:flex-row gap-2">
++          <input dir="ltr" className="border p-2 rounded-xl flex-1 text-xs" placeholder="رابط ملف الصوت على Google Drive" aria-label="رابط درايف" value={drive} onChange={(e) => setDrive(e.target.value)} onBlur={() => drive !== (t.driveUrl || '') && onDriveUrl(drive)} />
++          <button type="button" disabled={busy || !driveIdFrom(drive)} onClick={() => onDrive(drive)} className="bg-amber-100 text-amber-800 px-3 py-2 rounded-xl text-sm font-black flex items-center gap-2 justify-center disabled:opacity-50"><RefreshCw size={16} /> انقله من درايف</button>
++          <label className={`bg-teal-50 text-teal-800 px-3 py-2 rounded-xl text-sm font-black flex items-center gap-2 justify-center cursor-pointer ${busy ? 'opacity-50 pointer-events-none' : ''}`}>
++            <Upload size={16} /> ارفع ملف صوت
++            <input type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onUpload(f); }} />
++          </label>
++        </div>
++        {busy && <p className="text-sm font-bold text-teal-700 flex items-center gap-2"><Loader2 size={16} className="animate-spin" /> بيترفع… {progress ? `${AN(progress)}٪` : ''}</p>}
++        <div className="flex flex-wrap gap-2">
++          <button type="button" onClick={() => { navigator.clipboard?.writeText(link); notify('اتنسخ الرابط.', 'success'); }} className="bg-slate-900 text-white px-4 py-2 rounded-xl text-sm font-black flex items-center gap-2"><ClipboardList size={16} /> نسخ الرابط</button>
++          <button type="button" onClick={() => downloadQr(link, t.id)} className="bg-blue-100 text-blue-700 px-4 py-2 rounded-xl text-sm font-black flex items-center gap-2"><Download size={16} /> تحميل QR</button>
++          <a href={link} target="_blank" rel="noopener noreferrer" className="bg-slate-100 px-4 py-2 rounded-xl text-sm font-black flex items-center gap-2"><ExternalLink size={16} /> افتح صفحة الطالب</a>
++          <button type="button" onClick={onEdit} className="bg-slate-100 px-4 py-2 rounded-xl text-sm font-black flex items-center gap-2"><Edit size={16} /> تعديل الشرح</button>
++          <button type="button" onClick={onToggle} className="bg-slate-100 px-4 py-2 rounded-xl text-sm font-black flex items-center gap-2"><Eye size={16} /> {t.published === false ? 'أظهره للطلاب' : 'اخفيه'}</button>
++          {t.audioUrl && <button type="button" onClick={onRemoveAudio} className="bg-red-50 text-red-600 px-4 py-2 rounded-xl text-sm font-black">شيل الصوت</button>}
++        </div>
++      </div>
++      <div className="flex flex-col items-center justify-center bg-slate-50 rounded-2xl border p-3">
++        <img alt={`QR ${t.title}`} src={qrUrl(link)} className="w-36 h-36" loading="lazy" />
++        <p className="text-xs font-bold text-slate-500 mt-2">QR النص ده بس</p>
++      </div>
++    </div>
++  );
++}
++
++export default function AdminBookTextsManager() {
++  const [texts, setTexts] = useState(null);
++  const [views, setViews] = useState({});
++  const [busy, setBusy] = useState({});
++  const [progress, setProgress] = useState({});
++  const [editing, setEditing] = useState(null);
++  const [bulk, setBulk] = useState('');
++  const [q, setQ] = useState('');
++
++  const load = useCallback(async () => {
++    try {
++      const list = await listBookTexts();
++      setTexts(list);
++      countBookTextViews(list.map((t) => t.id)).then(setViews).catch(() => {});
++    } catch (e) { console.error(e); setTexts([]); notify('ما قدرتش أحمّل النصوص. اتأكد إن قواعد Firestore الجديدة اتنشرت.', 'error'); }
++  }, []);
++  useEffect(() => { load(); }, [load]);
++
++  const patchLocal = (id, patch) => setTexts((list) => list.map((t) => (t.id === id ? { ...t, ...patch } : t)));
++
++  const runImport = async (overwrite) => {
++    if (overwrite && !platformConfirm('هيرجّع النص والشرح زي ما في الكتاب (الصوت والإخفاء مش هيتغيروا). أكمّل؟')) return;
++    const { BOOK_TEXTS_SEED } = await import('./bookTexts.seed.js');
++    const n = await importBookTexts(BOOK_TEXTS_SEED, { overwrite, existing: texts || [] });
++    notify(n ? `اتضاف/اتحدّث ${AN(n)} نص.` : 'كل النصوص موجودة بالفعل.', 'success');
++    load();
++  };
++
++  const withBusy = async (id, fn) => {
++    setBusy((b) => ({ ...b, [id]: true }));
++    setProgress((p) => ({ ...p, [id]: 0 }));
++    try { return await fn((pct) => setProgress((p) => ({ ...p, [id]: pct }))); } finally { setBusy((b) => ({ ...b, [id]: false })); }
++  };
++
++  const saveAudio = async (t, up) => {
++    const patch = { audioUrl: up.url, audioPublicId: up.publicId || '', audioBytes: up.bytes || 0 };
++    await saveBookText(t.id, patch);
++    patchLocal(t.id, patch);
++  };
++
++  const uploadFile = (t, file) => withBusy(t.id, async (onProgress) => {
++    try {
++      const up = await uploadToCloudinary(file, { kind: 'video', folder: FOLDER, onProgress });
++      await saveAudio(t, up);
++      notify(`اترفع صوت «${t.title}».`, 'success');
++    } catch (e) { notify(e.message || 'الرفع ما نجحش.', 'error'); }
++  });
++
++  const fromDrive = (t, url) => withBusy(t.id, async (onProgress) => {
++    try {
++      if (url !== t.driveUrl) { await saveBookText(t.id, { driveUrl: url }); patchLocal(t.id, { driveUrl: url }); }
++      const up = await uploadRemoteUrlToCloudinary(driveDownloadUrl(url), { folder: FOLDER, onProgress });
++      await saveAudio(t, up);
++      return true;
++    } catch (e) {
++      notify(`«${t.title}»: ما قدرتش أنقله من درايف. اتأكد إن الملف متشارك «أي حد معاه اللينك»، أو نزّله وارفعه بزرار «ارفع ملف صوت». (${e.message || ''})`, 'error');
++      return false;
++    }
++  });
++
++  const moveAllFromDrive = async () => {
++    const todo = (texts || []).filter((t) => !t.audioUrl && driveIdFrom(t.driveUrl));
++    if (!todo.length) { notify('مفيش نصوص محتاجة نقل من درايف.', 'info'); return; }
++    let ok = 0;
++    for (let i = 0; i < todo.length; i += 1) {
++      setBulk(`بينقل ${AN(i + 1)} من ${AN(todo.length)}: ${todo[i].title}`);
++      if (await fromDrive(todo[i], todo[i].driveUrl)) ok += 1;
++    }
++    setBulk('');
++    notify(`اتنقل ${AN(ok)} من ${AN(todo.length)} ملف صوت من درايف للمنصة.`, ok === todo.length ? 'success' : 'warning');
++  };
++
++  const toggle = async (t) => { const published = t.published === false; await saveBookText(t.id, { published }); patchLocal(t.id, { published }); };
++  const removeAudio = async (t) => {
++    if (!platformConfirm(`تشيل الصوت من «${t.title}»؟ (الملف نفسه هيفضل على Cloudinary)`)) return;
++    await saveBookText(t.id, { audioUrl: '', audioPublicId: '' }); patchLocal(t.id, { audioUrl: '', audioPublicId: '' });
++  };
++
++  const units = useMemo(() => {
++    const list = (texts || []).filter((t) => !q || `${t.title} ${t.unit}`.includes(q.trim()));
++    const map = new Map();
++    list.forEach((t) => { const k = t.unit || 'نصوص'; if (!map.has(k)) map.set(k, []); map.get(k).push(t); });
++    return [...map.entries()];
++  }, [texts, q]);
++
++  const total = texts?.length || 0;
++  const withAudio = (texts || []).filter((t) => t.audioUrl).length;
++  const opened = Object.values(views).reduce((s, n) => s + (n || 0), 0);
++
++  return (
++    <div className="space-y-6" dir="rtl">
++      <div className="glass-panel p-4 md:p-6 rounded-3xl space-y-4">
++        <div className="flex flex-col md:flex-row justify-between md:items-center gap-3">
++          <div>
++            <h2 className="text-2xl font-black text-blue-800 flex items-center gap-2"><QrCode /> نصوص الكتاب QR</h2>
++            <p className="text-sm text-slate-500 mt-1">كل نص له رابط وQR لوحده. الطالب يمسح الكود، يدخل بحسابه، يلاقي النص ده بس: الصوت جوه المنصة، والنص، والشرح بيت بيت. وبيتسجّل عنده في «نصوصي».</p>
++          </div>
++          <div className="flex flex-wrap gap-2">
++            {total === 0
++              ? <button type="button" onClick={() => runImport(false)} className="bg-blue-700 text-white px-5 py-3 rounded-2xl font-black flex items-center gap-2"><BookOpen size={18} /> استورد نصوص «أركان» (١٦ نص)</button>
++              : <>
++                  <button type="button" disabled={Boolean(bulk)} onClick={moveAllFromDrive} className="bg-amber-500 text-white px-4 py-3 rounded-2xl font-black flex items-center gap-2 disabled:opacity-60"><RefreshCw size={18} /> انقل كل الصوتيات من درايف</button>
++                  <button type="button" onClick={() => runImport(false)} className="bg-slate-100 px-4 py-3 rounded-2xl font-black text-sm">ضيف النصوص الناقصة</button>
++                  <button type="button" onClick={() => runImport(true)} className="bg-slate-100 px-4 py-3 rounded-2xl font-black text-sm">رجّع الشرح زي الكتاب</button>
++                </>}
++          </div>
++        </div>
++        {total > 0 && (
++          <div className="grid grid-cols-3 gap-3 text-center">
++            <div className="bg-white rounded-2xl border p-3"><b className="text-2xl block">{AN(total)}</b><span className="text-xs text-slate-500">نص</span></div>
++            <div className="bg-white rounded-2xl border p-3"><b className="text-2xl block">{AN(withAudio)}</b><span className="text-xs text-slate-500">صوته على المنصة</span></div>
++            <div className="bg-white rounded-2xl border p-3"><b className="text-2xl block">{AN(opened)}</b><span className="text-xs text-slate-500">مرة فتح طلاب</span></div>
++          </div>
++        )}
++        {bulk && <p className="font-bold text-amber-700 flex items-center gap-2" role="status"><Loader2 size={16} className="animate-spin" /> {bulk}</p>}
++        {total > 0 && <input type="search" className="border p-3 rounded-xl w-full" placeholder="دوّر على نص" aria-label="دوّر على نص" value={q} onChange={(e) => setQ(e.target.value)} />}
++      </div>
++
++      {texts === null && <p className="text-center text-slate-500 py-8 flex items-center justify-center gap-2"><Loader2 className="animate-spin" /> بيحمّل…</p>}
++      {texts && total === 0 && <p className="text-center text-slate-500 bg-white rounded-2xl p-6">لسه مفيش نصوص. اضغط «استورد نصوص أركان» فوق.</p>}
++
++      {units.map(([unit, list]) => (
++        <section key={unit} className="glass-panel p-4 md:p-6 rounded-3xl space-y-4">
++          <h3 className="font-black text-xl flex items-center gap-2"><BookOpen className="text-amber-600" /> {unit} <span className="text-xs bg-amber-50 text-amber-700 px-2 py-1 rounded-full">{AN(list.length)} نصوص</span></h3>
++          {list.map((t) => (
++            <TextCard
++              key={t.id}
++              t={t}
++              views={views[t.id]}
++              busy={Boolean(busy[t.id])}
++              progress={progress[t.id]}
++              onUpload={(f) => uploadFile(t, f)}
++              onDrive={(url) => fromDrive(t, url).then((ok) => ok && notify(`اتنقل صوت «${t.title}» للمنصة.`, 'success'))}
++              onDriveUrl={(url) => saveBookText(t.id, { driveUrl: url }).then(() => patchLocal(t.id, { driveUrl: url }))}
++              onToggle={() => toggle(t)}
++              onEdit={() => setEditing(t)}
++              onRemoveAudio={() => removeAudio(t)}
++            />
++          ))}
++        </section>
++      ))}
++
++      {editing && <Editor text={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
++    </div>
++  );
++}
+diff --git a/src/features/book-texts/BookTextPage.jsx b/src/features/book-texts/BookTextPage.jsx
+new file mode 100644
+index 0000000..f7f747b
+--- /dev/null
++++ b/src/features/book-texts/BookTextPage.jsx
+@@ -0,0 +1,149 @@
++// صفحة نص واحد من الكتاب: الطالب بيوصلها من كود QR (/nus/<id>) وبيدخل بحسابه.
++// بيلاقي النص ده بس: الصوت جوه الصفحة (من غير درايف)، والنص كامل، والشرح بيت بيت، والخلاصة.
++import { useEffect, useRef, useState } from 'react';
++import { signOut } from 'firebase/auth';
++import { auth } from '../../services/firebase';
++import { AccountStatusScreen } from '@v2/student/AccountStatusScreen.jsx';
++import { getBookText, goPath, logBookTextView, markBookTextListened, toArabicDigits as AN } from './bookTexts.service.js';
++import './book-texts.css';
++
++const FONTS_ID = 'bt-fonts';
++function useBookFonts() {
++  useEffect(() => {
++    if (document.getElementById(FONTS_ID)) return;
++    const link = document.createElement('link');
++    link.id = FONTS_ID;
++    link.rel = 'stylesheet';
++    link.href = 'https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Baloo+Bhaijaan+2:wght@400;600;700&family=Lalezar&display=swap';
++    document.head.appendChild(link);
++  }, []);
++}
++
++/** «كلمة» inside the explanation is shown highlighted, like the book. */
++function Marked({ text = '' }) {
++  const parts = String(text).split(/«([^»]{1,40})»/g);
++  return parts.map((p, i) => (i % 2 ? <mark key={i}>{p}</mark> : <span key={i}>{p}</span>));
++}
++
++function Verse({ v, full }) {
++  if (v.includes('✽')) {
++    const [a, b] = v.split('✽').map((x) => x.trim());
++    return full
++      ? <div className="bt-vv"><span className="a">{a}</span><span className="s">✽</span><span className="b">{b}</span></div>
++      : <>{a}<span className="s">✽</span>{b}</>;
++  }
++  const lines = v.split(' / ');
++  return full
++    ? lines.map((l, i) => <div key={i} className="bt-ln">{l}</div>)
++    : lines.map((l, i) => <span key={i}>{i > 0 && <br />}{l}</span>);
++}
++
++const PLAY = <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>;
++const SPEEDS = [0.75, 1, 1.25, 1.5];
++
++function AudioBox({ text, user }) {
++  const ref = useRef(null);
++  const [speed, setSpeed] = useState(1);
++  const marked = useRef(false);
++  useEffect(() => { if (ref.current) ref.current.playbackRate = speed; }, [speed]);
++  if (!text.audioUrl) {
++    return (
++      <div className="bt-audio"><div className="bt-audio__head"><span className="bt-audio__ic">{PLAY}</span>
++        <div><b>الصوت جاي قريب</b><small>لحد ما يتضاف، اقرا الشرح تحت.</small></div></div></div>
++    );
++  }
++  const onPlay = () => {
++    if (marked.current) return;
++    marked.current = true;
++    markBookTextListened(user, text).catch(() => {});
++  };
++  return (
++    <div className="bt-audio">
++      <div className="bt-audio__head"><span className="bt-audio__ic">{PLAY}</span>
++        <div><b>اسمع النص والشرح</b><small>الإلقاء الصح وبعده الشرح بيت بيت</small></div></div>
++      <audio ref={ref} src={text.audioUrl} controls preload="metadata" controlsList="nodownload noplaybackrate" onPlay={onPlay} onContextMenu={(e) => e.preventDefault()}>
++        المتصفح بتاعك مش بيشغّل الصوت.
++      </audio>
++      <div className="bt-speed" role="group" aria-label="سرعة الصوت">
++        <span>السرعة:</span>
++        {SPEEDS.map((s) => (
++          <button key={s} type="button" aria-pressed={speed === s} onClick={() => setSpeed(s)}>{AN(s)}×</button>
++        ))}
++      </div>
++    </div>
++  );
++}
++
++function Shell({ children, userData }) {
++  return (
++    <div className="bt" dir="rtl">
++      <div className="bt-top"><div className="bt-wrap">
++        <button type="button" onClick={() => goPath('/')}>→ ارجع للمنصة</button>
++        {userData?.name && <span className="bt-who">{userData.name.split(' ')[0]}</span>}
++        <span className="bt-logo">أركان</span>
++      </div></div>
++      {children}
++    </div>
++  );
++}
++
++export default function BookTextPage({ textId, user, userData }) {
++  useBookFonts();
++  const [state, setState] = useState({ status: 'loading', text: null });
++
++  useEffect(() => {
++    let alive = true;
++    setState({ status: 'loading', text: null });
++    getBookText(textId)
++      .then((text) => {
++        if (!alive) return;
++        if (!text || text.published === false) { setState({ status: 'missing', text: null }); return; }
++        setState({ status: 'ok', text });
++        document.title = `${text.title} – أركان`;
++        logBookTextView(user, userData, text).catch((e) => console.warn('book text view log failed', e));
++      })
++      .catch(() => alive && setState({ status: 'missing', text: null }));
++    return () => { alive = false; };
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, [textId, user?.uid]);
++
++  const status = userData?.status;
++  if (status === 'pending') return <AccountStatusScreen kind="pending" onSignOut={() => signOut(auth)} />;
++  if (status === 'rejected') return <AccountStatusScreen kind="rejected" onSignOut={() => signOut(auth)} />;
++  if (status === 'banned_all' || status === 'banned_content') return <AccountStatusScreen kind="banned" onSignOut={() => signOut(auth)} />;
++
++  if (state.status === 'loading') {
++    return <Shell userData={userData}><main className="bt-wrap" aria-busy="true"><div className="bt-skel" style={{ width: '40%', marginTop: 30 }} /><div className="bt-skel" style={{ height: 44 }} /><div className="bt-skel" style={{ height: 120 }} /><div className="bt-skel" style={{ height: 220 }} /></main></Shell>;
++  }
++  if (state.status === 'missing') {
++    return (
++      <Shell userData={userData}><main className="bt-wrap"><div className="bt-msg">
++        <h1>النص ده لسه مش متاح</h1>
++        <p>ممكن يكون الكود مش واضح، أو المستر لسه ما نزّلش النص ده على المنصة. جرّب تاني بعد شوية.</p>
++        <button type="button" className="bt-btn" onClick={() => goPath('/')}>ارجع للمنصة</button>
++      </div></main></Shell>
++    );
++  }
++
++  const t = state.text;
++  const items = Array.isArray(t.items) ? t.items : [];
++  const isPoem = items[0]?.v?.includes('✽');
++  return (
++    <Shell userData={userData}>
++      <main className="bt-wrap">
++        <div className="bt-ph"><span className="bt-pill">{t.unit} · نص {AN(t.no)}</span><h1>{t.title}</h1></div>
++        <AudioBox text={t} user={user} />
++        {t.intro && <div className="bt-say"><Marked text={t.intro} /></div>}
++        {items.length > 0 && <div className="bt-full"><h2>النص كامل</h2>{items.map((it, k) => <Verse key={k} v={it.v} full />)}</div>}
++        {items.length > 0 && <>
++          <h2 className="bt-sec">الشرح {isPoem ? 'بيت بيت' : 'سطر سطر'}</h2>
++          <div className="bt-cards">{items.map((it, k) => (
++            <div key={k} className="bt-vc"><span className="k">{AN(k + 1)}</span><div className="t"><Verse v={it.v} /></div><p><Marked text={it.e} /></p></div>
++          ))}</div>
++        </>}
++        {t.sum && <div className="bt-sum"><h2>الخلاصة</h2><p><Marked text={t.sum} /></p></div>}
++      </main>
++      <footer className="bt-foot">{t.bookTitle || 'أركان – الترم الثاني'} · النص ده بيتسجّل في «نصوصي» في حسابك</footer>
++    </Shell>
++  );
++}
+diff --git a/src/features/book-texts/book-texts.css b/src/features/book-texts/book-texts.css
+new file mode 100644
+index 0000000..700bc06
+--- /dev/null
++++ b/src/features/book-texts/book-texts.css
+@@ -0,0 +1,56 @@
++/* صفحة نص الكتاب: نفس شكل صفحة «أركان» (عنابي وذهبي) */
++.bt{--bg:#fbf6ee;--card:#fff;--ink:#2a1a1f;--mut:#7a6068;--br:#6d1a36;--br2:#6d1a36;--gold:#a87406;--goldl:#fbefd2;--teal:#0f7b7d;--teall:#e2f4f3;--line:#ecdcd0;
++  min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.8 "Baloo Bhaijaan 2","Readex Pro",system-ui,sans-serif;overflow-x:clip;direction:rtl;text-align:right}
++@media (prefers-color-scheme:dark){.bt{--bg:#1b1114;--card:#271a1e;--ink:#f4e9df;--mut:#c3aab0;--br2:#e07a96;--gold:#e8b64c;--goldl:#3a2c14;--teal:#5cc8c9;--teall:#123536;--line:#3b2a2f}}
++.bt *{box-sizing:border-box;min-width:0}
++.bt h1,.bt h2,.bt h3{font-family:Lalezar,"Baloo Bhaijaan 2",sans-serif;font-weight:400;line-height:1.25;margin:0}
++.bt-wrap{max-width:900px;margin:auto;padding:0 18px}
++.bt-top{position:sticky;top:0;z-index:5;background:var(--br);color:#fff6ea}
++.bt-top .bt-wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px}
++.bt-top button{all:unset;cursor:pointer;font-weight:700;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 4px}
++.bt-top button:focus-visible{outline:3px solid #f2c25b;outline-offset:2px;border-radius:8px}
++.bt-logo{display:inline-block;background:#f2c25b;color:#4a0f24;font-family:Lalezar,sans-serif;font-size:17px;padding:2px 16px 0;border-radius:99px}
++.bt-who{font-size:14px;opacity:.85}
++.bt-ph{padding:26px 0 6px}
++.bt-pill{display:inline-block;background:var(--goldl);color:var(--gold);font-weight:700;font-size:14px;padding:2px 14px;border-radius:99px}
++.bt-ph h1{font-size:clamp(30px,6vw,44px);color:var(--br2);margin-top:10px}
++.bt-audio{background:var(--teall);border-radius:20px;padding:16px 18px;margin:18px 0}
++.bt-audio__head{display:flex;gap:14px;align-items:center}
++.bt-audio__ic{flex:none;width:54px;height:54px;border-radius:50%;background:var(--teal);display:grid;place-items:center}
++.bt-audio__ic svg{width:24px;fill:#fff}
++.bt-audio b{display:block;font-size:19px;color:var(--teal)}
++.bt-audio small{color:var(--mut);font-size:14px}
++.bt-audio audio{width:100%;margin-top:12px;display:block}
++.bt-speed{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center;font-size:14px;color:var(--mut)}
++.bt-speed button{all:unset;cursor:pointer;background:var(--card);border:1.5px solid var(--line);border-radius:99px;padding:2px 14px;font-weight:700;min-height:36px;display:inline-flex;align-items:center;color:var(--ink)}
++.bt-speed button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
++.bt-speed button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
++.bt-say{background:var(--goldl);border-radius:20px 20px 4px 20px;padding:14px 18px;margin:14px 0}
++.bt-say:before{content:"بالبلدي كده";display:block;font-family:Lalezar,sans-serif;color:var(--gold);font-size:17px}
++.bt-full{background:var(--card);border:2px solid var(--gold);border-radius:22px;padding:18px 16px;margin:18px 0}
++.bt-full h2,.bt-sec{font-size:24px;color:var(--br2);margin-bottom:8px}
++.bt-vv{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;font-family:Amiri,serif;font-size:clamp(17px,3.6vw,21px);line-height:1.9;padding:4px 0;border-bottom:1px dashed var(--line)}
++.bt-vv:last-child{border:0}
++.bt-vv .s,.bt-vc .s{color:var(--gold);font-size:14px}
++.bt-vv .a{text-align:right}.bt-vv .b{text-align:left}
++.bt-ln{font-family:Amiri,serif;font-size:clamp(17px,3.6vw,21px);line-height:2}
++.bt-cards{display:grid;gap:14px;margin:10px 0 18px}
++.bt-vc{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:14px 16px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px}
++.bt-vc .k{grid-row:span 2;width:40px;height:40px;border-radius:50%;background:var(--br);color:#fff;font-family:Lalezar,sans-serif;font-size:20px;display:grid;place-items:center;padding-top:3px}
++.bt-vc .t{font-family:Amiri,serif;font-weight:700;color:var(--br2);font-size:clamp(17px,3.4vw,20px);line-height:1.9}
++.bt-vc .t .s{padding:0 6px;font-weight:400}
++.bt-vc p{margin:0}
++.bt mark{background:var(--teall);color:var(--teal);font-weight:700;padding:0 4px;border-radius:6px}
++.bt-sum{background:var(--br);color:#fff6ea;border-radius:22px;padding:16px 20px;margin:18px 0 30px}
++.bt-sum h2{color:#f2c25b;font-size:24px}
++.bt-sum p{margin:4px 0 0;font-size:18px}
++.bt-foot{text-align:center;color:var(--mut);font-size:14px;padding:4px 0 30px}
++.bt-msg{max-width:520px;margin:12vh auto 0;background:var(--card);border:1.5px solid var(--line);border-radius:24px;padding:28px 22px;text-align:center}
++.bt-msg h1{font-size:28px;color:var(--br2);margin-bottom:8px}
++.bt-msg p{color:var(--mut);margin:0 0 16px}
++.bt-btn{all:unset;cursor:pointer;background:var(--br);color:#fff6ea;font-weight:700;border-radius:99px;padding:8px 22px;min-height:44px;display:inline-flex;align-items:center}
++.bt-btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
++.bt-skel{height:22px;border-radius:12px;background:var(--line);margin:14px 0;animation:bt-pulse 1.2s ease-in-out infinite}
++@keyframes bt-pulse{50%{opacity:.5}}
++@media(max-width:600px){.bt-vv{grid-template-columns:1fr;gap:0}.bt-vv .s{display:none}.bt-vv .b{text-align:left;padding-inline-start:18px}}
++@media(prefers-reduced-motion:reduce){.bt-skel{animation:none}}
+diff --git a/src/features/book-texts/bookTexts.seed.js b/src/features/book-texts/bookTexts.seed.js
+new file mode 100644
+index 0000000..1b8efe5
+--- /dev/null
++++ b/src/features/book-texts/bookTexts.seed.js
+@@ -0,0 +1,584 @@
++// النصوص الشعرية بتاعة كتاب «أركان – الترم الثاني» (١٦ نص): النص + الشرح بالعامية + رابط التسجيل على درايف.
++// الأدمن بيستورد الملف ده مرة واحدة من صفحة «نصوص الكتاب QR».
++export const BOOK_TEXTS_SEED = [
++ {
++  "id": "nus5-1",
++  "unitKey": "nus5",
++  "unit": "الأدب في العصر العباسي",
++  "no": 1,
++  "order": 1,
++  "title": "ابن الرومي: حب الوطن",
++  "intro": "أهلًا يا أبطال أركان… النهارده مع ابن الرومي، شاعر عباسي من بغداد. جار ظالم كان عايز ياخد بيته منه، فكتب أبيات من أحلى ما اتقال في حب الوطن.",
++  "items": [
++   {
++    "v": "ولي وطنٌ آليتُ ألّا أبيعَه ✽ وألّا أرى غيري له الدهرَ مالكا",
++    "e": "أنا ليّا وطن، وهنا يقصد بيته، وحلفت إني عمري ما هبيعه، ولا هسمح إن حد غيري يملكه طول العمر. «آليت» يعني حلفت."
++   },
++   {
++    "v": "عهدتُ به شرخَ الشبابِ ونعمةً ✽ كنعمةِ قومٍ أصبحوا في ظلالِكا",
++    "e": "في البيت ده عشت أحلى أيام شبابي، و«شرخ الشباب» يعني أوله وعزّه. وكنت متنعّم فيه، نعمة زي نعمة الناس اللي عايشين في حماك يا والي."
++   },
++   {
++    "v": "فقد ألِفتْه النفسُ حتى كأنه ✽ لها جسدٌ إن بانَ غودرتُ هالكا",
++    "e": "نفسي اتعوّدت عليه لدرجة إنه بقى زي الجسم للروح. لو الجسم ده راح، الروح تتساب وأنا أموت. «بان» يعني فارق، و«غودرت» يعني اتسبت."
++   },
++   {
++    "v": "وحبّبَ أوطانَ الرجالِ إليهمُ ✽ مآربُ قضّاها الشبابُ هنالكا",
++    "e": "طب إيه اللي بيخلّي الناس تحب أوطانها؟ الحاجات اللي عملوها والذكريات اللي عاشوها هناك وهم شباب. «مآرب» يعني حاجات وأغراض."
++   },
++   {
++    "v": "إذا ذكروا أوطانَهم ذكّرتْهمُ ✽ عهودَ الصِّبا فيها فحنّوا لذلكا",
++    "e": "أول ما حد يفتكر بلده، تفكّره بأيام طفولته وشبابه هناك، فيحن ويشتاق لها."
++   }
++  ],
++  "sum": "حب الوطن جاي من الذكريات اللي عشناها فيه، والوطن للإنسان زي الجسد للروح.",
++  "driveUrl": "https://drive.google.com/file/d/1KnS9BGQhINKunF-wqC3xRpE7AkwbUR8V/view",
++  "bookId": "arkan-t2",
++  "bookTitle": "أركان – الترم الثاني",
++  "grade": "1sec"
++ },
++ {
++  "id": "nus5-2",
++  "unitKey": "nus5",
++  "unit": "الأدب في العصر العباسي",
++  "no": 2,
++  "order": 2,
++  "title": "ابن الرومي يشتكي جاره للوالي",
++  "intro": "نكمّل مع ابن الرومي، والمرة دي بيشتكي جاره الظالم لوالي بغداد، وبيطلب منه يرجّعله حقه.",
++  "items": [
++   {
++    "v": "وقد ضامني فيه لئيمٌ وعزّني ✽ وها أنا منه معتصمٌ بحبالِكا",
++    "e": "واحد لئيم ظلمني في بيتي وغلبني، و«ضامني» يعني ظلمني. وأنا دلوقتي متمسك بحبالك يا والي، يعني مستنجد بيك."
++   },
++   {
++    "v": "وأحدثَ أحداثًا أضرّتْ بمنزلي ✽ يُريغُ إلى بيعيهِ منه المسالكا",
++    "e": "الجار ده عمل حاجات تأذي بيتي، وهدفه يدوّر على أي طريقة تخليني أبيعهوله. «يريغ» يعني يطلب ويدوّر."
++   },
++   {
++    "v": "وراغمني فيما أتى من ظلامتي ✽ وقال لي اجهدْ في جُهدِ احتيالِكا",
++    "e": "وكمان عاندني في ظلمه وقالّي بتحدّي: «اعمل اللي تقدر عليه، وورّيني آخر حيلتك»."
++   },
++   {
++    "v": "من القومِ لا يرعون حقًّا لشاعرٍ ✽ ولا تقتدي أفعالُهم بفعالِكا",
++    "e": "ده من الناس اللي مابيحترموش حق الشاعر، ومش بيمشوا على أخلاقك الكريمة يا والي."
++   },
++   {
++    "v": "فجَلِّ عن المظلومِ كلَّ ظلامةٍ ✽ وقتْكَ نفوسَ الكاشحين المهالكا",
++    "e": "فاكشف الظلم عن المظلوم، يعني عني. وربنا يجعل أعداءك الحاقدين فداك من كل مصيبة. «الكاشحين» هم الأعداء اللي مخبّيين عداوتهم."
++   }
++  ],
++  "sum": "الشاعر بيشتكي ظلم جاره، وبيستنجد بالوالي عشان يرجّعله حقه.",
++  "driveUrl": "https://drive.google.com/file/d/1Idn7S6B3Z7iNm_5QLh_g_MsYnoy8t9sb/view",
++  "bookId": "arkan-t2",
++  "bookTitle": "أركان – الترم الثاني",
++  "grade": "1sec"
++ },
++ {
++  "id": "nus5-3",
++  "unitKey": "nus5",
++  "unit": "الأدب في العصر العباسي",
++  "no": 3,
++  "order": 3,
++  "title": "المتنبي: الفخر بالشعر",
++  "intro": "النهارده مع المتنبي، أكتر شاعر عربي واثق في نفسه. بيكلّم الأمير سيف الدولة وبيقوله إن شعره هو الأصل.",
++  "items": [
++   {
++    "v": "وما الدهرُ إلا من رواةِ قصائدي ✽ إذا قلتُ شعرًا أصبحَ الدهرُ منشِدا",
++    "e": "الزمن نفسه بقى بيحفظ شعري ويرويه! أول ما أقول قصيدة، الدهر كله يقعد يرددها. ودي مبالغة في الفخر."
++   },
++   {
++    "v": "فسارَ به من لا يسيرُ مشمِّرًا ✽ وغنّى به من لا يغنّي مغرِّدا",
++    "e": "شعري انتشر لدرجة إن اللي عمره ما سافر شمّر وسافر بيه، واللي مابيغنّيش قعد يغني بيه ويغرّد."
++   },
++   {
++    "v": "أجِزْني إذا أُنشِدتَ شعرًا فإنما ✽ بشعري أتاكَ المادحون مردَّدا",
++    "e": "يا سيف الدولة، لما حد يقولك شعر مدح، الجايزة ادّيهالي أنا؛ لأن المادحين دول بيرددوا كلامي أنا."
++   },
++   {
++    "v": "ودعْ كلَّ صوتٍ غيرَ صوتي فإنني ✽ أنا الطائرُ المحكيُّ والآخرُ الصدى",
++    "e": "سيبك من أي صوت غير صوتي. أنا الأصل، الطائر اللي الناس بتقلّده، والباقيين مجرد صدى بيكرر صوتي."
++   }
++  ],
++  "sum": "المتنبي بيفتخر بشعره، وشايف إنه الأصل وغيره تقليد.",
++  "driveUrl": "https://drive.google.com/file/d/1YWLD1N2-sjN4QqpeZfYklasD-J3Hwh1U/view",
++  "bookId": "arkan-t2",
++  "bookTitle": "أركان – الترم الثاني",
++  "grade": "1sec"
++ },
++ {
++  "id": "nus5-4",
++  "unitKey": "nus5",
++  "unit": "الأدب في العصر العباسي",
++  "no": 4,
++  "order": 4,
++  "title": "أبو تمام: وصف الربيع",
++  "intro": "يلا نخرج للطبيعة مع أبو تمام، وهو بيوصف الربيع وجماله، وبيشكر الشتا على فضله.",
++  "items": [
++   {
++    "v": "نزلتْ مقدّمةُ المصيفِ حميدةً ✽ ويدُ الشتاءِ جديدةٌ لا تُكفَرُ",
++    "e": "أول الصيف، يعني الربيع، جه وهو محمود وجميل. والشتا ليه فضل جديد على الأرض مانقدرش ننكره. «لا تُكفر» يعني ماينفعش ننكر جميلها."
++   },
++   {
++    "v": "لولا الذي غرسَ الشتاءُ بكفِّه ✽ لاقى المصيفُ هشائمًا لا تُثمرُ",
++    "e": "لولا المطر اللي الشتا زرعه بإيده، كان الصيف لقى زرع ناشف ومتكسّر مابيطلّعش ثمر. «هشائم» يعني النبات اليابس المتكسر."
++   },
++   {
++    "v": "ما كانتِ الأيامُ تُسلبُ بهجةً ✽ لو أنّ حُسنَ الروضِ كان يُعمَّرُ",
++    "e": "الأيام ماكانتش هتاخد مننا البهجة لو جمال الجناين بيعيش على طول. يعني الجمال ده مش دايم، فاستمتع بيه وهو موجود."
++   },
++   {
++    "v": "يا صاحبيَّ تقصّيا نظريكما ✽ تريا وجوهَ الأرضِ كيف تُصوَّرُ",
++    "e": "يا صاحبيّ، بصّوا كويس ودققوا، هتشوفوا وش الأرض اتلوّن واتشكّل إزاي."
++   },
++   {
++    "v": "تريا نهارًا مشمسًا قد شابَه ✽ زهرُ الرُّبا فكأنما هو مُقمِرُ",
++    "e": "هتشوفوا نور النهار المشمس اختلط بألوان الزهر اللي على التلال، فبقى هادي كأنه ليلة منوّرة بالقمر. «الربا» يعني التلال."
++   }
++  ],
++  "sum": "وصف جمال الربيع، وإن الفضل فيه للشتا والمطر.",
++  "driveUrl": "https://drive.google.com/file/d/16hQSaDjZye06ZKlUn3Pf0fqfLnxbPYlQ/view",
++  "bookId": "arkan-t2",
++  "bookTitle": "أركان – الترم الثاني",
++  "grade": "1sec"
++ },
++ {
++  "id": "nus5-5",
++  "unitKey": "nus5",
++  "unit": "الأدب في العصر العباسي",
++  "no": 5,
++  "order": 5,
++  "title": "ابن الرومي يرثي ابنه",
++  "intro": "النص ده حزين شوية. ابن الرومي بيرثي ابنه الأوسط اللي مات صغير.",
++  "items": [
++   {
++    "v": "بكاؤكما يشفي وإن كان لا يُجدي ✽ فجودا فقد أودى نظيرُكما عندي",
++    "e": "بيكلّم عينيه: بكاكم بيريّحني حتى لو مش هيرجّع اللي راح، فابكوا كتير؛ لأن اللي كان غالي عندي زيّكم، وهو ابني، مات. «أودى» يعني هلك، و«جودا» يعني اكرموا بالدموع."
++   },
++   {
++    "v": "توخّى حِمامُ الموتِ أوسطَ صِبيتي ✽ فللّه كيف اختارَ واسطةَ العقدِ",
++    "e": "الموت قصد ابني الأوسط بالذات. سبحان الله، اختار أغلى حبة في العقد، الحبة اللي في النص."
++   },
++   {
++    "v": "طواه الرّدى عنّي فأضحى مزارُه ✽ بعيدًا على قُربٍ قريبًا على بُعدِ",
++    "e": "الموت خده مني، فبقى قبره قريب مني في المكان، بس بعيد لأني مش هشوفه تاني. وفي نفس الوقت هو بعيد، بس قريب من قلبي."
++   },
++   {
++    "v": "لقد أنجزتْ فيه المنايا وعيدَها ✽ وأخلفتِ الآمالُ ما كان من وعدِ",
++    "e": "الموت نفّذ تهديده فيه، والأحلام اللي كنت راسمها له ماتحققتش."
++   },
++   {
++    "v": "لقد قلَّ بين المهدِ واللحدِ لُبثُه ✽ فلم ينسَ عهدَ المهدِ إذ ضُمَّ في اللحدِ",
++    "e": "عاش وقت قليل أوي بين سرير الطفولة والقبر، لدرجة إنه لسه مانسيش المهد وهو بيتحط في القبر."
++   },
++   {
++    "v": "وأولادُنا مثلُ الجوارحِ أيُّها ✽ فقدناه كان الفاجعَ البيّنَ الفقدِ",
++    "e": "ولادنا زي أعضاء جسمنا، وأي عضو نفقده بيكون فقده موجع وواضح."
++   }
++  ],
++  "sum": "حزن أب على ابنه، وإحساس إن فقد الابن زي فقد جزء من الجسم.",
++  "driveUrl": "https://drive.google.com/file/d/1q1BD_JhHV02zpfPpf_ZxSzkMVMIPLtbG/view",
++  "bookId": "arkan-t2",
++  "bookTitle": "أركان – الترم الثاني",
++  "grade": "1sec"
++ },
++ {
++  "id": "nus8-1",
++  "unitKey": "nus8",
++  "unit": "نهضة الشعر في العصر الحديث",
++  "no": 1,
++  "order": 11,
++  "title": "حافظ إبراهيم: مصر تتحدث عن نفسها",
++  "intro": "النهارده مع حافظ إبراهيم، شاعر النيل. في النص ده مصر نفسها هي اللي بتتكلم وبتفتخر بمجدها.",
++  "items": [
++   {
++    "v": "وقف الخلقُ ينظرون جميعًا ✽ كيف أبني قواعدَ المجدِ وحدي",
++    "e": "الدنيا كلها وقفت تتفرج عليّا وأنا ببني أساس المجد لوحدي."
++   },
++   {
++    "v": "وبناةُ الأهرامِ في سالفِ الدهرِ ✽ كفَوني الكلامَ عند التحدّي",
++    "e": "اللي بنوا الأهرامات زمان كفّوني الكلام. لو حد اتحداني، الأهرامات بتتكلم بدالي."
++   },
++   {
++    "v": "أنا تاجُ العلاءِ في مفرِقِ الشرقِ ✽ ودُرّاتُه فرائدُ عِقدي",
++    "e": "أنا زي التاج فوق راس الشرق، وكل حاجة غالية فيه هي حبّات في عقدي. «مفرق» يعني وسط الراس، و«فرائد» يعني اللؤلؤ الكبير."
++   },
++   {
++    "v": "أيُّ شيءٍ في الغربِ قد بهرَ النا ✽ سَ جمالًا ولم يكن منه عندي",
++    "e": "أي حاجة في الغرب بهرت الناس بجمالها، أنا عندي زيها."
++   },
++   {
++    "v": "أنا إن قدّرَ الإلهُ مماتي ✽ لا ترى الشرقَ يرفعُ الرأسَ بعدي",
++    "e": "لو ربنا قدّر إني أموت، يعني أضعف وأقع، الشرق كله مش هيرفع راسه بعدي؛ لأني قائدته."
++   },
++   {
++    "v": "إنّ مجدي في الأوّلياتِ عريقٌ ✽ مَن له مثلُ أوّلياتي ومجدي",
++    "e": "مجدي قديم وأصيل في الحاجات اللي كنت أول واحدة تعملها في الدنيا. مين عنده أوائل ومجد زيي؟"
++   }
++  ],
++  "sum": "مصر بتفتخر بحضارتها، وإنها تاج الشرق وقائدته.",
++  "driveUrl": "https://drive.google.com/file/d/1M3BAeK_dtbIfxpA7W0giF_gvH02y7Ik7/view",
++  "bookId": "arkan-t2",
++  "bookTitle": "أركان – الترم الثاني",
++  "grade": "1sec"
++ },
++ {
++  "id": "nus8-2",
++  "unitKey": "nus8",
++  "unit": "نهضة الشعر في العصر الحديث",
++  "no": 2,
++  "order": 12,
++  "title": "حافظ إبراهيم: وصية مصر لولادها",
++  "intro": "نكمّل مع مصر وهي بتتكلم، بس المرة دي بتوصّي ولادها.",
++  "items": [
++   {
++    "v": "نظرَ اللهُ لي فأرشدَ أبنا ✽ ئي فشدّوا إلى العلا أيَّ شدِّ",
++    "e": "ربنا بص لي برحمته وهدى ولادي، فشدّوا الرحال للمجد بكل قوتهم."
++   },
++   {
++    "v": "قد وعدتُ العلا بكلِّ أبيٍّ ✽ من رجالي فأنجزوا اليومَ وعدي",
++    "e": "أنا وعدت المجد بكل راجل عزيز النفس من ولادي، والنهارده نفّذوا الوعد. «أبيّ» هو اللي مايقبلش الذل."
++   },
++   {
++    "v": "وارفعوا دولتي على العلمِ والأخـ ✽ ـلاقِ فالعلمُ وحده ليس يُجدي",
++    "e": "ابنوا بلدكم على العلم والأخلاق مع بعض؛ لأن العلم لوحده من غير أخلاق مابيفيدش. «يُجدي» يعني يفيد."
++   },
++   {
++    "v": "نحن نجتازُ موقفًا تعثرُ الآ ✽ راءُ فيه وعثرةُ الرأيِ تُردي",
++    "e": "إحنا معدّيين بلحظة صعبة، الآراء فيها ممكن تتلخبط، والرأي الغلط ممكن يهلكنا. «تُردي» يعني تُهلك."
++   },
++   {
++    "v": "فقِفوا فيه وقفةَ الحزمِ وارموا ✽ جانبيه بعزمةِ المستعدِّ",
++    "e": "اقفوا وقفة جد وحزم، وواجهوا الموقف من كل ناحية بعزيمة الإنسان المستعد."
++   }
++  ],
++  "sum": "مصر بتطلب من ولادها يبنوها بالعلم والأخلاق، ويقفوا بحزم في الأوقات الصعبة.",
++  "driveUrl": "https://drive.google.com/file/d/19mauRvYDIQbF1Ads6cKlJPrRp_yugPG1/view",
++  "bookId": "arkan-t2",
++  "bookTitle": "أركان – الترم الثاني",
++  "grade": "1sec"
++ },
++ {
++  "id": "nus8-3",
++  "unitKey": "nus8",
++  "unit": "نهضة الشعر في العصر الحديث",
++  "no": 3,
++  "order": 13,
++  "title": "أحمد شوقي: الهكسوس",
++  "intro": "مع أمير الشعراء شوقي، وهو بيحكي عن الهكسوس اللي احتلوا مصر زمان، وبيصوّر ظلمهم.",
++  "items": [
++   {
++    "v": "فعلا الدهرُ فوقَ علياءِ فرعو ✽ نَ وهمّتْ بملكِه الأرزاءُ",
++    "e": "الزمن غلب الفرعون العالي، والمصايب حاولت تاخد ملكه. «الأرزاء» يعني المصايب."
++   },
++   {
++    "v": "أعلنتْ أمرَها الذئابُ وكانوا ✽ في ثيابِ الرعاةِ من قبلُ جاؤوا",
++    "e": "الذئاب، يعني الهكسوس، ظهروا على حقيقتهم، مع إنهم في الأول دخلوا مصر لابسين لبس الرعاة الطيبين."
++   },
++   {
++    "v": "وإذا مصرُ شاةُ خيرٍ لراعي الـ ✽ ـسوءِ تُؤذى في نسلِها وتُساءُ",
++    "e": "ومصر بقت زي نعجة الخير في إيد راعي وحش، بيأذيها ويأذي ولادها."
++   },
++   {
++    "v": "فإذا شاءَ فالرقابُ فداه ✽ ويسيرٌ إذا أرادَ الدماءُ",
++    "e": "لو الحاكم الظالم عايز، الرقاب كلها تتقدم فداه، والدم عنده حاجة سهلة. يعني بيقتل بسهولة."
++   },
++   {
++    "v": "ففريقٌ ممتّعون بمصرٍ ✽ وفريقٌ في أرضِهم غرباءُ",
++    "e": "المحتلين متمتعين بخير مصر، والمصريين أصحاب البلد عايشين في أرضهم كأنهم غُرب."
++   },
++   {
++    "v": "يحسبُ الظالمون أن سيسودو ✽ نَ وأن لن يُؤيَّدَ الضعفاءُ",
++    "e": "الظالمين فاكرين إنهم هيفضلوا مسيطرين، وإن الضعفاء مش هيلاقوا حد ينصرهم… بس ده مش هيحصل."
++   }
++  ],
++  "sum": "شوقي بيصوّر ظلم الهكسوس لمصر، وبيأكد إن الظلم مابيدومش.",
++  "driveUrl": "https://drive.google.com/file/d/13w7G82Yk341YBpL76x25dATrld9gDEER/view",
++  "bookId": "arkan-t2",
++  "bookTitle": "أركان – الترم الثاني",
++  "grade": "1sec"
++ },
++ {
++  "id": "nus8-4",
++  "unitKey": "nus8",
++  "unit": "نهضة الشعر في العصر الحديث",
++  "no": 4,
++  "order": 14,
++  "title": "محمود سامي البارودي: الحنين للشباب ولمصر",
++  "intro": "البارودي، رائد النهضة، وهو بعيد عن مصر في المنفى، بيحن لأيام شبابه ولبلده.",
++  "items": [
++   {
++    "v": "أين أيامُ لذّتي وشبابي ✽ أتراها تعودُ بعد الذهابِ",
++    "e": "فين أيام شبابي ومتعتي؟ يا ترى ممكن ترجع بعد ما راحت؟"
++   },
++   {
++    "v": "ذاك عهدٌ مضى وأبعدُ شيءٍ ✽ أن يردَّ الزمانُ عهدَ التصابي",
++    "e": "ده زمن عدّى، وأبعد حاجة إن الزمن يرجّع أيام الشباب واللعب. «التصابي» يعني الميل للهو الشباب."
++   },
++   {
++    "v": "فأديرا عليَّ ذكراه إنّي ✽ منذُ فارقتُه شديدُ المُصابِ",
++    "e": "يا صاحبيّ، فكّروني بيه واحكولي عنه؛ أنا من ساعة ما فارقته وأنا حزين ومصيبتي كبيرة."
++   },
++   {
++    "v": "كلُّ شيءٍ يسلوه ذو اللبِّ إلّا ✽ ماضيَ اللهوِ في زمانِ الشبابِ",
++    "e": "العاقل بينسى أي حاجة، إلا ذكريات الشباب الحلوة. «يسلوه» يعني ينساه، و«ذو اللب» يعني العاقل."
++   },
++   {
++    "v": "ليت شعري متى أرى روضةَ المنـ ✽ ـيلِ ذاتَ النخيلِ والأعنابِ",
++    "e": "يا ريتني أعرف إمتى هشوف جنينة المنيل اللي فيها النخل والعنب!"
++   }
++  ],
++  "sum": "البارودي بيحن لشبابه ولمصر وهو بعيد عنها.",
++  "driveUrl": "https://drive.google.com/file/d/12EF9E3CEwdAm6g56vy6U2M7H1-5dhNJ0/view",
++  "bookId": "arkan-t2",
++  "bookTitle": "أركان – الترم الثاني",
++  "grade": "1sec"
++ },
++ {
++  "id": "nus8-5",
++  "unitKey": "nus8",
++  "unit": "نهضة الشعر في العصر الحديث",
++  "no": 5,
++  "order": 15,
++  "title": "شكيب أرسلان: الموت والدهر",
++  "intro": "النص ده عن حقيقة الموت اللي محدش بيهرب منه، مهما كانت قوته.",
++  "items": [
++   {
++    "v": "أحقًّا علينا الدهرُ دارتْ دوائرُه ✽ أمَا إنّه للدِّين صارتْ مصائرُه",
++    "e": "هو بجد الزمن دار علينا بمصايبه؟ وفي الآخر كل الأمور بترجع لحكم ربنا."
++   },
++   {
++    "v": "فكم ملكٍ ضخمٍ تخطّفه الردى ✽ قساورُه من حولِه وأساورُه",
++    "e": "ياما ملوك كبار الموت خطفهم، رغم إن حواليهم الأبطال الشجعان وعلامات الملك. «قساور» جمع قسورة، يعني الأسد."
++   },
++   {
++    "v": "تخرّمَ كسرى كاسرًا حدَّ بطشِه ✽ وقيصرَ أردى ما وقتْه مقاصرُه",
++    "e": "الموت أخد كسرى ملك الفرس وكسر قوته، وأهلك قيصر ملك الروم، وقصوره ماحمتهوش."
++   },
++   {
++    "v": "وما زالَ يُفني كلَّ عزٍّ يؤمُّه ✽ ويُلقي ببأسٍ كلَّ قِرنٍ يُساورُه",
++    "e": "الموت لسه بيفني أي عزة يقصدها، وبيرمي بقوته أي حد يحاول يقاومه. «قِرن» يعني المنافس الند."
++   },
++   {
++    "v": "هو الموتُ مَن ذا دافعٌ مُبرَمَ القضا ✽ إذا الواحدُ القهّارُ وافتْ أوامرُه",
++    "e": "ده الموت. مين يقدر يمنع القضاء المحسوم لما أمر ربنا الواحد القهار ييجي؟ «مُبرَم» يعني محكم ومحسوم."
++   },
++   {
++    "v": "فسبحانَ مَن تعنو الوجوهُ لوجهِه ✽ ولا حيَّ إلا وهو بالموتِ قاهرُه",
++    "e": "سبحان اللي كل الوجوه بتخضع له، ومفيش كائن حي إلا وربنا قاهره بالموت. «تعنو» يعني تخضع. النصوص دي شعر حُر (شعر التفعيلة)، يعني مفيش بيت بشطرين. هنقرا كل كام سطر مع بعض ونشرحهم، وخلّي صوتك يمشي مع نَفَس الشاعر: وقفة خفيفة عند النقط (..) ووقفة أطول عند آخر كل مقطع."
++   }
++  ],
++  "sum": "الموت حق على الكل، ملوك وعامة، وكل حاجة بترجع لأمر ربنا.",
++  "driveUrl": "https://drive.google.com/file/d/135UvcBqwOvHGhVLug8EOWhJ9O8yvBbLz/view",
++  "bookId": "arkan-t2",
++  "bookTitle": "أركان – الترم الثاني",
++  "grade": "1sec"
++ },
++ {
++  "id": "nus6-1",
++  "unitKey": "nus6",
++  "unit": "الأدب المعاصر",
++  "no": 1,
++  "order": 21,
++  "title": "فاروق شوشة: باسم الأحرار الشرفاء (١)",
++  "intro": "يا جماعة، الشاعر هنا بيتكلم عن الثورة اللي قام بيها شباب مصر، وكأنه بيقرا بيان باسمهم.",
++  "items": [
++   {
++    "v": "باسمِ الأحرارِ الشرفاءْ / أنبلِ مَن أنبتَهم هذا الوطنُ الغالي من أبناءْ",
++    "e": "بيبدأ ويقول: أنا بتكلم باسم الناس الأحرار المحترمين، اللي هم أحسن وأنضف ولاد طلّعتهم مصر. «أنبتهم» يعني طلّعهم وربّاهم، كأن الوطن أرض والشباب زرعها الحلو."
++   },
++   {
++    "v": "باسمِ جموعٍ صدّتْ غولَ الموتِ / وداستْ طاغوتَ الظلماءْ",
++    "e": "وباسم الجموع الكتير اللي وقفت قدام الموت ورجّعته، و«غول الموت» يعني الموت كأنه وحش بياكل الناس. «داست طاغوت الظلماء» يعني داسوا برجليهم على الظلم والطغيان، و«الطاغوت» يعني الطاغية الجبّار."
++   },
++   {
++    "v": "باسمِ شبابٍ رفعوا الرايةَ فامتدّتْ / طالتْ كلَّ الأعناقْ",
++    "e": "وباسم الشباب اللي رفعوا علم مصر، فالعلم كِبِر وطال لحد ما بقى فوق راس الكل. يعني الناس كلها رفعت راسها بيهم."
++   },
++   {
++    "v": "وضجّتْ كلُّ الأصواتْ / هاتفةً هادفةً قد صار لهذا الوطنِ سماءْ",
++    "e": "وكل الأصوات علِيت مع بعض. «ضجّت» يعني علِيت بصوت جامد، و«هاتفة» يعني بتهتف، و«هادفة» يعني ليها هدف واضح. بيقولوا: خلاص، الوطن بقى ليه سما، يعني بقى حُر وعالي ومحدش يقدر يكتم نَفَسه."
++   }
++  ],
++  "sum": "الشاعر بيفتخر بشباب الثورة، اللي وقفوا قدام الموت وكسروا الظلم، ورفعوا راس مصر لفوق.",
++  "driveUrl": "https://drive.google.com/file/d/1hqIaiA8MUHijA6lQaL6yQi65Uxb5Ti2g/view",
++  "bookId": "arkan-t2",
++  "bookTitle": "أركان – الترم الثاني",
++  "grade": "1sec"
++ },
++ {
++  "id": "nus6-2",
++  "unitKey": "nus6",
++  "unit": "الأدب المعاصر",
++  "no": 2,
++  "order": 22,
++  "title": "فاروق شوشة: باسم الأحرار الشرفاء (٢)",
++  "intro": "نكمّل مع نفس الثورة، والمرّة دي الشاعر بيوصف الروح اللي كانت في الشارع.",
++  "items": [
++   {
++    "v": "روحٌ عارمةٌ ويقينٌ حرٌّ منطلقٌ / وزحامٌ وفخارٌ وإباءْ",
++    "e": "كان فيه روح «عارمة» يعني جامدة وفايضة زي السيل، و«يقين» يعني ثقة كاملة إننا هنكسب، ثقة حرّة ومنطلقة محدش قادر يوقفها. وكان فيه زحمة ناس، و«فخار» يعني فخر، و«إباء» يعني عزّة نفس ورفض للذل."
++   },
++   {
++    "v": "أسوارٌ راحتْ تتهدّمْ / وبناءٌ يسقطُ فوقَ بناءْ",
++    "e": "الأسوار ابتدت تتهد، والمباني بتقع فوق بعض. هنا الشاعر مش قصده مباني بجد، قصده إن حيطان الخوف والظلم القديمة اتهدّت حتّة ورا حتّة."
++   },
++   {
++    "v": "باسمِكمُ يا أنبلَ مَن أنبتَهمْ / هذا الوطنُ الغالي من أبناءْ",
++    "e": "ويرجع يكلّم الشباب نفسهم: أنا بتكلم باسمكم انتم، يا أنضف ولاد طلّعتهم مصر الغالية."
++   }
++  ],
++  "sum": "روح الثورة كانت قوية وواثقة، وكسرت حيطان الخوف القديمة، والفضل كله للشباب.",
++  "driveUrl": "https://drive.google.com/file/d/1BUZT_Peioe6CsvTPHWeslNQq0eA4joUO/view",
++  "bookId": "arkan-t2",
++  "bookTitle": "أركان – الترم الثاني",
++  "grade": "1sec"
++ },
++ {
++  "id": "nus6-3",
++  "unitKey": "nus6",
++  "unit": "الأدب المعاصر",
++  "no": 3,
++  "order": 23,
++  "title": "فاروق شوشة: باسم الشهداء",
++  "intro": "دي أكتر حتة فيها مشاعر، الشاعر بيحلف باسم الشهدا إن الثورة مش هترجع لورا.",
++  "items": [
++   {
++    "v": "باسمِ الأرضِ.. / وباسمِ العِرضِ..",
++    "e": "بيحلف باسم الأرض، يعني الوطن، وباسم «العِرض» يعني الشرف والكرامة."
++   },
++   {
++    "v": "وباسمِ المسكِ الصاعدِ / من أنقى مُهَجٍ ودماءْ / من لحظةِ صدقٍ ووفاءْ",
++    "e": "وباسم المسك اللي طالع من دم الشهدا. «المسك» يعني أحلى ريحة، فهو بيقول إن دم الشهيد ريحته مسك. و«مُهَج» جمع «مُهجة» يعني الروح أو دم القلب. والدم ده نزل في لحظة صدق ووفاء للوطن."
++   },
++   {
++    "v": "لا.. لن يخفتَ هذا الصوتُ / ولن تتراجعَ هذي الصيحةُ / لن تتلاشى هذي الأصداءْ",
++    "e": "لأ، الصوت ده عمره ما هيوطى، و«يخفت» يعني يوطى ويضعف. والصرخة دي مش هترجع لورا، و«الأصداء» جمع «صدى» يعني رجع الصوت، وده كمان مش هيختفي."
++   },
++   {
++    "v": "لن نرجعَ ثانيةً أبدًا لكهوفِ الظلمةِ والبغضاءْ / باسمِ الشهداءْ، باسمِ الشهداءْ",
++    "e": "ومش هنرجع تاني أبدًا لـ«كهوف الظلمة»، يعني أيام الظلم والضلمة القديمة، ولا لـ«البغضاء» يعني الكُره. وبيختم وهو بيكرّر: باسم الشهدا، باسم الشهدا. التكرار ده للتأكيد والتعظيم."
++   }
++  ],
++  "sum": "باسم الوطن والشرف ودم الشهدا، الشاعر بيحلف إن صوت الثورة مش هيسكت، ومش هنرجع لأيام الظلم تاني.",
++  "driveUrl": "https://drive.google.com/file/d/1rlnuZukc9-pERbHLTxEQI0JhF_4vnm06/view",
++  "bookId": "arkan-t2",
++  "bookTitle": "أركان – الترم الثاني",
++  "grade": "1sec"
++ },
++ {
++  "id": "nus6-4",
++  "unitKey": "nus6",
++  "unit": "الأدب المعاصر",
++  "no": 4,
++  "order": 24,
++  "title": "نزار قباني: القدس",
++  "intro": "نزار هنا بيكلّم القدس كأنها إنسانة قدّامه، وصوته فيه حزن ووجع.",
++  "items": [
++   {
++    "v": "يا قدسُ، يا مدينةً تفوحُ أنبياءْ / يا أقصرَ الدروبِ بين الأرضِ والسماءْ",
++    "e": "يا قدس، يا مدينة ريحتها أنبيا. «تفوح» يعني ريحتها طالعة، يعني الأنبيا عاشوا فيها لدرجة إن ريحتهم مالية المكان. وانتي أقصر طريق بين الأرض والسما، لأن منها عُرِج بالرسول ﷺ للسما."
++   },
++   {
++    "v": "يا قدسُ، يا منارةَ الشرائعْ / يا طفلةً جميلةً محروقةَ الأصابعْ",
++    "e": "يا قدس، يا «منارة الشرائع» يعني النور اللي نوّر للأديان كلها. وبعدين يشبّهها بطفلة حلوة صوابعها محروقة، يعني بريئة واتأذت ظلم من غير ذنب."
++   },
++   {
++    "v": "حزينةٌ عيناكِ، يا مدينةَ البتولْ / يا واحةً ظليلةً مرَّ بها الرسولْ",
++    "e": "عينيكي حزينة يا مدينة «البتول»، و«البتول» هي السيدة مريم العذراء. وانتي «واحة ظليلة» يعني مكان أخضر فيه ضِل وراحة، عدّى بيه سيدنا محمد ﷺ."
++   },
++   {
++    "v": "حزينةٌ حجارةُ الشوارعْ / مَن ينقذُ الإنجيلْ؟ / مَن ينقذُ القرآنْ؟",
++    "e": "حتى حجارة الشوارع حزينة. وبعدين يسأل سؤال فيه وجع: مين هينقذ الإنجيل؟ مين هينقذ القرآن؟ يعني مين هيحمي المقدّسات بتاعة المسيحيين والمسلمين في القدس؟"
++   },
++   {
++    "v": "غدًا.. غدًا.. سيزهرُ الليمونْ / وتفرحُ السنابلُ الخضراءُ والزيتونْ",
++    "e": "وهنا الصوت يتغيّر للأمل: بكرة، بكرة، الليمون هيطرح زهر. و«السنابل» هي سنابل القمح، والقمح والزيتون هيفرحوا. يعني الخير والحياة هيرجعوا تاني."
++   },
++   {
++    "v": "ويلتقي الآباءُ والبنونْ / يا بلدَ السلامِ والزيتونْ",
++    "e": "والآباء هيتجمّعوا مع ولادهم بعد الفُراق والتشريد. ويختم: يا بلد السلام والزيتون، والزيتون هنا رمز للسلام."
++   }
++  ],
++  "sum": "القدس مدينة الأنبيا والأديان، وهي حزينة ومجروحة، لكن الشاعر متفائل إن بكرة الفرحة هترجع والأهل هيتجمعوا.",
++  "driveUrl": "https://drive.google.com/file/d/1Jj9Bc2CvFGPBuzqLr_1DPqZOqwRvBJSn/view",
++  "bookId": "arkan-t2",
++  "bookTitle": "أركان – الترم الثاني",
++  "grade": "1sec"
++ },
++ {
++  "id": "nus6-5",
++  "unitKey": "nus6",
++  "unit": "الأدب المعاصر",
++  "no": 5,
++  "order": 25,
++  "title": "نزار قباني: أحزان في الأندلس",
++  "intro": "نزار هنا بيتحسّر على الأندلس، يعني إسبانيا اللي حكمها العرب حوالي تمن قرون.",
++  "items": [
++   {
++    "v": "لم يبقَ إسبانيهْ / منّا، ومن عصورِنا الثمانيهْ",
++    "e": "يا إسبانيا، مفضلش مننا ولا من القرون التمانية اللي عشناها فيكي..."
++   },
++   {
++    "v": "غيرُ الذي يبقى من الخمرِ، / بجوفِ الآنيهْ..",
++    "e": "...غير حاجة بسيطة، زي اللي بيفضل في قاع الكوباية بعد ما الشُّرب يخلص. «جوف» يعني جوّه، و«الآنية» يعني الإناء أو الكوباية. يعني شوية أثر صغيرين بس."
++   },
++   {
++    "v": "وأعينٍ كبيرةٍ.. كبيرةٍ / ما زال في سوادِها ينامُ ليلُ الباديهْ..",
++    "e": "وفضل كمان عيون كبيرة عند الإسبان، لسّه في سوادها ليل الصحرا نايم. «البادية» يعني الصحرا، فهو قصده إن ملامح العرب لسّه موجودة في عيون أهل إسبانيا."
++   },
++   {
++    "v": "لم يبقَ من قرطبةٍ / سوى دموعِ المئذناتِ الباكيهْ..",
++    "e": "ومن «قرطبة»، المدينة اللي كانت عاصمة العرب هناك، مفضلش غير دموع المآذن اللي بتعيّط. يعني المساجد سكتت وبقت حزينة."
++   },
++   {
++    "v": "سوى عبيرِ الوردِ، والنارنجِ والأضاليهْ..",
++    "e": "وغير ريحة الورد و«النارنج» يعني البرتقال المِرّ، و«الأضاليه» يعني زهرة الداليا. يعني فضلت شوية ريحة حلوة من أيام زمان."
++   },
++   {
++    "v": "لم يبقَ من ولّادةٍ ومن حكايا حبِّها.. / قافيةٌ ولا بقايا قافيهْ..",
++    "e": "و«ولّادة» هي ولّادة بنت المستكفي، الأميرة الشاعرة اللي حبّها الشاعر ابن زيدون. يقول: حتى حكايات حبها مفضلش منها ولا بيت شعر، ولا حتى حتّة من بيت شعر."
++   }
++  ],
++  "sum": "الشاعر حزين إن العرب ضيّعوا الأندلس، ومفضلش منهم هناك غير شوية أثر صغيرين: ملامح في العيون، ومآذن حزينة، وريحة ورد.",
++  "driveUrl": "https://drive.google.com/file/d/13hrmutD5L-DyUMvTA-QFlxbw4P06vkX2/view",
++  "bookId": "arkan-t2",
++  "bookTitle": "أركان – الترم الثاني",
++  "grade": "1sec"
++ },
++ {
++  "id": "nus6-6",
++  "unitKey": "nus6",
++  "unit": "الأدب المعاصر",
++  "no": 6,
++  "order": 26,
++  "title": "نازك الملائكة: يوم مولدي",
++  "intro": "نازك هنا بتكلّم نفسها في يوم عيد ميلادها التالت والعشرين، وبدل ما تفرح لقت نفسها حزينة.",
++  "items": [
++   {
++    "v": "إنه يومُ مولدي",
++    "e": "النهارده يوم عيد ميلادي."
++   },
++   {
++    "v": "أين أفراحُ شبابي أعيدُها للسنينا؟",
++    "e": "فين فرحة شبابي اللي المفروض أرجّعها وأعيشها تاني مع كل سنة جديدة؟"
++   },
++   {
++    "v": "كيف مرَّ العامُ الحزينُ بقلبي الحرِّ؟ / أين الثلاثُ والعشرونا؟",
++    "e": "إزاي السنة الحزينة دي عدّت على قلبي الحر من غير ما أحس؟ وفين التلاتة وعشرين سنة اللي فاتوا من عمري؟"
++   },
++   {
++    "v": "كيف مرّتْ هذي السنينُ ولم أدرِ؟ / وما لي ذَوَيتُ عمري أنينا؟",
++    "e": "إزاي السنين دي عدّت وأنا مش واخدة بالي؟ «لم أدرِ» يعني ماعرفتش وماحسّيتش. ومالي «ذويت» يعني دبلت زي الوردة، وقضّيت عمري كله «أنين» يعني آهات ووجع."
++   },
++   {
++    "v": "لم أنلْ من ظلامِه المُرِّ / إلا أملًا ذاهبًا وروحًا حزينا",
++    "e": "أنا ماخدتش من ضلمة العمر المُرّة دي غير أمل بيروح مني، وروح حزينة. «لم أنل» يعني ماخدتش."
++   }
++  ],
++  "sum": "في عيد ميلادها، الشاعرة بتسأل نفسها إزاي عمرها جري من غير ما تحس، وحاسّة إنها ماخدتش منه غير الحزن وأمل ضايع. ده من شعر التأمل في الحياة والزمن.",
++  "driveUrl": "https://drive.google.com/file/d/1XUdeGC930fKWtNBcQL01rNRGH7na0tVR/view",
++  "bookId": "arkan-t2",
++  "bookTitle": "أركان – الترم الثاني",
++  "grade": "1sec"
++ }
++];
+diff --git a/src/features/book-texts/bookTexts.service.js b/src/features/book-texts/bookTexts.service.js
+new file mode 100644
+index 0000000..81cfd74
+--- /dev/null
++++ b/src/features/book-texts/bookTexts.service.js
+@@ -0,0 +1,104 @@
++// نصوص الكتاب (QR): كل نص له صفحة لوحده على /nus/<id>، والطالب بيدخلها بحسابه.
++import {
++  collection, doc, getCountFromServer, getDoc, getDocs, increment, query, serverTimestamp, setDoc, where, writeBatch,
++} from 'firebase/firestore';
++import { db } from '../../services/firebase';
++
++export const BOOK_TEXTS = 'book_texts';
++export const BOOK_TEXT_VIEWS = 'book_text_views';
++export const BOOK_TEXT_PATH = '/nus/';
++
++/** «/nus/nus5-1» → «nus5-1» (or null when the page is something else). */
++export function bookTextIdFromPath(pathname = '') {
++  const m = /^\/nus\/([A-Za-z0-9_-]{1,60})\/?$/.exec(String(pathname || ''));
++  return m ? m[1] : null;
++}
++
++export const bookTextLink = (id, origin = (typeof window !== 'undefined' ? window.location.origin : '')) => `${origin}${BOOK_TEXT_PATH}${id}`;
++
++/** File id from any Google Drive link (…/file/d/ID/view, open?id=ID, uc?id=ID). */
++export function driveIdFrom(url = '') {
++  const s = String(url || '');
++  return (/\/d\/([A-Za-z0-9_-]{10,})/.exec(s) || /[?&]id=([A-Za-z0-9_-]{10,})/.exec(s) || [])[1] || '';
++}
++export const driveDownloadUrl = (url) => { const id = driveIdFrom(url); return id ? `https://drive.google.com/uc?export=download&id=${id}` : ''; };
++
++const byOrder = (a, b) => (a.order ?? 99) - (b.order ?? 99) || String(a.id).localeCompare(String(b.id));
++
++export async function getBookText(id) {
++  const snap = await getDoc(doc(db, BOOK_TEXTS, id));
++  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
++}
++
++export async function listBookTexts() {
++  const snap = await getDocs(collection(db, BOOK_TEXTS));
++  return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byOrder);
++}
++
++/** Admin: imports the book's texts. Existing audio / edits are kept unless overwrite is true. */
++export async function importBookTexts(seed, { overwrite = false, existing = [] } = {}) {
++  const have = new Map(existing.map((t) => [t.id, t]));
++  const batch = writeBatch(db);
++  let added = 0;
++  seed.forEach((t) => {
++    const old = have.get(t.id);
++    if (old && !overwrite) return;
++    const keep = old ? { audioUrl: old.audioUrl || '', audioPublicId: old.audioPublicId || '', published: old.published !== false } : { audioUrl: '', audioPublicId: '', published: true };
++    batch.set(doc(db, BOOK_TEXTS, t.id), { ...t, ...keep, updatedAt: serverTimestamp(), ...(old ? {} : { createdAt: serverTimestamp() }) }, { merge: true });
++    added += 1;
++  });
++  if (added) await batch.commit();
++  return added;
++}
++
++export const saveBookText = (id, patch) => setDoc(doc(db, BOOK_TEXTS, id), { ...patch, updatedAt: serverTimestamp() }, { merge: true });
++
++/** One doc per student per text: first/last open + how many times. */
++export async function logBookTextView(user, userData, text) {
++  if (!user?.uid || !text?.id) return;
++  const ref = doc(db, BOOK_TEXT_VIEWS, `${text.id}_${user.uid}`);
++  const snap = await getDoc(ref).catch(() => null);
++  await setDoc(ref, {
++    textId: text.id,
++    userId: user.uid,
++    studentName: userData?.name || '',
++    grade: userData?.grade || '',
++    title: text.title || '',
++    unit: text.unit || '',
++    no: text.no || 0,
++    order: text.order ?? 99,
++    count: increment(1),
++    lastOpenedAt: serverTimestamp(),
++    ...(snap?.exists() ? {} : { firstOpenedAt: serverTimestamp() }),
++  }, { merge: true });
++}
++
++export async function markBookTextListened(user, text) {
++  if (!user?.uid || !text?.id) return;
++  await setDoc(doc(db, BOOK_TEXT_VIEWS, `${text.id}_${user.uid}`), { textId: text.id, userId: user.uid, listened: true, listenedAt: serverTimestamp() }, { merge: true });
++}
++
++export async function listMyBookTextViews(uid) {
++  const snap = await getDocs(query(collection(db, BOOK_TEXT_VIEWS), where('userId', '==', uid)));
++  return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byOrder);
++}
++
++/** Admin: how many students opened each text. */
++export async function countBookTextViews(ids) {
++  const out = {};
++  await Promise.all(ids.map(async (id) => {
++    try { out[id] = (await getCountFromServer(query(collection(db, BOOK_TEXT_VIEWS), where('textId', '==', id)))).data().count; }
++    catch { out[id] = null; }
++  }));
++  return out;
++}
++
++/** In-app navigation (same as a link, without reloading the platform). */
++export function goPath(path) {
++  if (typeof window === 'undefined') return;
++  window.history.pushState({}, '', path);
++  window.dispatchEvent(new Event('nahhas-route-change'));
++  window.scrollTo(0, 0);
++}
++
++export const toArabicDigits = (n) => String(n ?? '').replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+diff --git a/src/services/cloudinaryUpload.js b/src/services/cloudinaryUpload.js
+index 47ea477..de64745 100644
+--- a/src/services/cloudinaryUpload.js
++++ b/src/services/cloudinaryUpload.js
+@@ -157,3 +157,29 @@ export async function uploadToCloudinary(file, { kind = 'auto', folder = 'nahhas
+     originalFilename: data.original_filename || file.name,
+   };
+ }
++
++/**
++ * Cloudinary downloads the file itself from a public URL (e.g. a Google Drive file shared «أي حد معاه اللينك»),
++ * so nothing passes through the admin's browser. Audio is stored under the "video" resource type.
++ */
++export async function uploadRemoteUrlToCloudinary(remoteUrl, { resourceType = 'video', folder = 'nahhas-platform', onProgress } = {}) {
++  const url = String(remoteUrl || '').trim();
++  if (!/^https?:\/\//i.test(url)) throw new Error('الرابط مش صحيح.');
++  const opts = { resourceType, folder, onProgress };
++  let data;
++  try {
++    data = await uploadSigned(url, opts);
++  } catch (signedError) {
++    if (!ALLOW_UNSIGNED_FALLBACK) throw signedError;
++    data = await uploadUnsigned(url, opts);
++  }
++  return {
++    url: data.secure_url,
++    publicId: data.public_id,
++    resourceType: data.resource_type,
++    bytes: data.bytes,
++    format: data.format || '',
++    duration: data.duration || 0,
++    originalFilename: data.original_filename || '',
++  };
++}
+diff --git a/src/student/app/StudentApp.jsx b/src/student/app/StudentApp.jsx
+index 9f83155..fca9a43 100644
+--- a/src/student/app/StudentApp.jsx
++++ b/src/student/app/StudentApp.jsx
+@@ -1,14 +1,16 @@
+-import { Suspense, lazy, useMemo, useState } from 'react';
++import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+ import AppLoadingScreen from '../../shared/ui/AppLoadingScreen.jsx';
+ import { usePwaInstallPrompt } from '../../shared/pwa/usePwaInstallPrompt.js';
+ import { useServiceWorkerRegistration } from '../../shared/pwa/useServiceWorkerRegistration.js';
+ import { useStudentSession } from '../hooks/useStudentSession.js';
+ import StudentLayout from '../../layouts/StudentLayout.jsx';
++import { bookTextIdFromPath, goPath } from '../../features/book-texts/bookTexts.service.js';
+ 
+ const StudentDashboardPage = lazy(() => import('../../pages/student/DashboardPage.jsx'));
+ const LandingPage = lazy(() => import('../../pages/public/LandingPage.jsx'));
+ const AuthPage = lazy(() => import('../../pages/public/AuthPage.jsx'));
+ const ParentDashboardPage = lazy(() => import('../../pages/parent/ParentDashboardPage.jsx'));
++const BookTextPage = lazy(() => import('../../features/book-texts/BookTextPage.jsx'));
+ 
+ function StudentRouteFallback() {
+   return (
+@@ -29,6 +31,17 @@ function StudentApp() {
+   }, []);
+   const [viewMode, setViewMode] = useState(() => initialPublicMode);
+   const { user, userData, isLoading } = useStudentSession();
++  // كود QR في الكتاب ← /nus/<id>: صفحة النص ده بس، بعد تسجيل الدخول.
++  const [bookTextId, setBookTextId] = useState(() => (typeof window === 'undefined' ? null : bookTextIdFromPath(window.location.pathname)));
++  useEffect(() => {
++    const sync = () => setBookTextId(bookTextIdFromPath(window.location.pathname));
++    window.addEventListener('popstate', sync);
++    window.addEventListener('nahhas-route-change', sync);
++    return () => {
++      window.removeEventListener('popstate', sync);
++      window.removeEventListener('nahhas-route-change', sync);
++    };
++  }, []);
+   const { installPrompt } = usePwaInstallPrompt();
+ 
+   useServiceWorkerRegistration();
+@@ -46,7 +59,18 @@ function StudentApp() {
+   return (
+     <StudentLayout user={user}>
+       <Suspense fallback={<StudentRouteFallback />}>
+-        {!user ? (
++        {!user && bookTextId ? (
++          <>
++            <p dir="rtl" role="status" style={{ position: 'fixed', insetInline: 12, bottom: 12, zIndex: 60, maxWidth: 560, margin: '0 auto', background: '#fbefd2', color: '#5a3b05', borderRadius: 16, padding: '10px 16px', textAlign: 'center', fontWeight: 700, boxShadow: '0 6px 20px rgba(0,0,0,.15)' }}>سجّل دخول بحسابك على المنصة عشان تفتح النص وتسمعه. لو ما عندكش حساب اعمل حساب جديد.</p>
++            <AuthPage
++              key="nus-auth"
++              initialMode="login"
++              onBack={() => { setViewMode('landing'); goPath('/'); }}
++            />
++          </>
++        ) : user && bookTextId ? (
++          <BookTextPage key={bookTextId} textId={bookTextId} user={user} userData={userData} />
++        ) : !user ? (
+           viewMode === 'landing'
+             ? <LandingPage
+                 key="landing"
+diff --git a/src/v2/student/nav.js b/src/v2/student/nav.js
+index c5d629c..ba1ba7a 100644
+--- a/src/v2/student/nav.js
++++ b/src/v2/student/nav.js
+@@ -13,6 +13,7 @@ export const SUBS = {
+     { key: 'courses', label: 'الكورسات', icon: 'layers' },
+     { key: 'files', label: 'الملفات', icon: 'fileText' },
+     { key: 'live', label: 'الحصص اللايف', icon: 'live' },
++    { key: 'texts', label: 'نصوصي', icon: 'book' },
+   ],
+   exams: [
+     { key: 'open', label: 'المتاحة', icon: 'exam' },
+@@ -42,7 +43,7 @@ const ALIASES = {
+   home: 'home',
+   lectures: 'learn:lectures', videos: 'learn:lectures', learn: 'learn',
+   courses: 'learn:courses', htmls: 'learn:files', interactiveExams: 'exams:lesson', interactive: 'learn:files', 'learn:interactive': 'learn:files', lessonExams: 'exams:lesson',
+-  files: 'learn:files', library: 'learn:files', live: 'learn:live',
++  files: 'learn:files', library: 'learn:files', live: 'learn:live', texts: 'learn:texts', bookTexts: 'learn:texts', book_texts: 'learn:texts',
+   exams: 'exams', assignments: 'exams:homework', homework: 'exams:homework', smartHomeworkResults: 'exams:homework',
+   reviewQuiz: 'exams:quiz', review_quiz: 'exams:quiz',
+   performance: 'progress', progress: 'progress', mistakesBank: 'progress:mistakes', mistakes_bank: 'progress:mistakes', mistakes: 'progress:mistakes',
+diff --git a/src/v2/student/views/LearnView.jsx b/src/v2/student/views/LearnView.jsx
+index d2ad543..95fdba3 100644
+--- a/src/v2/student/views/LearnView.jsx
++++ b/src/v2/student/views/LearnView.jsx
+@@ -8,6 +8,7 @@ import { arabicDateTime, normalizeArabic, orderOf, titleOf, toDate } from '../in
+ import { FileRow, HtmlRow, LessonCard, SectionHead } from '../parts.jsx';
+ import { Embed, StudentCoursesHub } from '../embeds.jsx';
+ import { Poster } from '../cinema.jsx';
++import { goPath, listMyBookTextViews, toArabicDigits } from '@features/book-texts/bookTexts.service.js';
+ 
+ function FilterBar({ q, setQ, placeholder, children }) {
+   return (
+@@ -131,6 +132,37 @@ function Live({ ctx }) {
+   );
+ }
+ 
++// «نصوصي»: النصوص اللي الطالب فتحها من أكواد QR في الكتاب، كل نص بصفحته.
++function MyTexts({ ctx }) {
++  const uid = ctx.user?.uid;
++  const [rows, setRows] = useState(null);
++  useEffect(() => {
++    if (!uid) return undefined;
++    let alive = true;
++    listMyBookTextViews(uid).then((r) => alive && setRows(r)).catch(() => alive && setRows([]));
++    return () => { alive = false; };
++  }, [uid]);
++  if (rows === null) return <div className="nx-card nx-stack"><Skeleton h={20} w="40%" /><Skeleton h={64} r={16} /><Skeleton h={64} r={16} /></div>;
++  if (!rows.length) return <Empty icon="book" title="لسه ما فتحتش أي نص" text="امسح كود QR اللي جنب أي نص في الكتاب، والنص هيتفتح هنا بالصوت والشرح ويتحفظ في «نصوصي»." />;
++  return (
++    <section className="nx-card nx-sec">
++      <SectionHead title="النصوص اللي فتحتها من الكتاب" icon="book" count={rows.length} />
++      <div className="nx-list nx-stagger">
++        {rows.map((r) => (
++          <button key={r.id} type="button" className="nx-row" onClick={() => goPath(`/nus/${r.textId}`)} style={{ textAlign: 'start', width: '100%' }}>
++            <span className={`nx-tile ${r.listened ? 'nx-tile--patina' : ''}`}><Icon name={r.listened ? 'checkCircle' : 'book'} /></span>
++            <span className="nx-row__main">
++              <span className="nx-row__title">{r.title || 'نص'}</span>
++              <span className="nx-row__sub">{r.unit ? `${r.unit} · نص ${toArabicDigits(r.no)}` : ''}{r.count ? ` · فتحته ${formatNumber(r.count)} مرة` : ''}{r.listened ? ' · سمعته' : ''}</span>
++            </span>
++            <Icon name="chevronLeft" />
++          </button>
++        ))}
++      </div>
++    </section>
++  );
++}
++
+ export default function LearnView({ ctx, route }) {
+   switch (route.sub) {
+     case 'courses':
+@@ -138,6 +170,7 @@ export default function LearnView({ ctx, route }) {
+     case 'interactive':
+     case 'files': return <Files ctx={ctx} />;
+     case 'live': return <Live ctx={ctx} />;
++    case 'texts': return <MyTexts ctx={ctx} />;
+     default: return <Lectures ctx={ctx} />;
+   }
+ }
