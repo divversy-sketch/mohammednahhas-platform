@@ -2,7 +2,9 @@
 import {
   collection, deleteDoc, doc, getCountFromServer, getDoc, getDocs, increment, query, serverTimestamp, setDoc, where, writeBatch,
 } from 'firebase/firestore';
-import { db } from '../../services/firebase';
+import { auth, db } from '../../services/firebase';
+import { apiUrl } from '../../services/callFunction.js';
+import { GRADE_OPTIONS, getGradeLabel } from '../../shared/constants/grades.jsx';
 
 export const BOOK_TEXTS = 'book_texts';
 export const BOOK_TEXT_VIEWS = 'book_text_views';
@@ -25,16 +27,54 @@ export const driveDownloadUrl = (url) => { const id = driveIdFrom(url); return i
 
 const byOrder = (a, b) => (a.order ?? 99) - (b.order ?? 99) || String(a.id).localeCompare(String(b.id));
 
-/** One text, by its full id (the id includes the secret code printed in the book's QR). */
+/** One text, by its full id (the id includes the secret code printed in the book's QR).
+ *  null = no such text; { denied: true } = it exists for another grade or is hidden (the rules refused it). */
 export async function getBookText(id) {
   try {
     const snap = await getDoc(doc(db, BOOK_TEXTS, id));
     if (snap.exists()) return { id: snap.id, ...snap.data() };
   } catch (e) {
+    if (e?.code === 'permission-denied') return { denied: true };
     console.warn('book text read failed', e);
   }
   return null;
 }
+
+/* ───── الصف الدراسي ───── */
+export const BOOK_GRADES = [...GRADE_OPTIONS, 'all'];
+export const bookGradeLabel = (g) => (!g || g === 'all' ? 'كل الصفوف' : getGradeLabel(g));
+/** The text is for this student's grade (or for everyone). */
+export const gradeAllows = (text, grade) => !text?.grade || text.grade === 'all' || text.grade === grade;
+
+/** New secret id: «1sec-k3x9…» (lowercase letters + digits, no look-alikes). */
+export function newBookTextId(grade = 'all') {
+  const abc = 'abcdefghjkmnpqrstuvwxyz23456789';
+  const r = new Uint8Array(10);
+  (globalThis.crypto || window.crypto).getRandomValues(r);
+  return `${grade || 'all'}-${[...r].map((x) => abc[x % abc.length]).join('')}`;
+}
+
+/* ───── Cloudinary (المسح الحقيقي للملفات) ───── */
+async function audioApi(body) {
+  const user = auth.currentUser;
+  if (!user) throw new Error('لازم تكون مسجّل دخول.');
+  const res = await fetch(apiUrl('/api/book-texts-cloudinary'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await user.getIdToken()}` },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data?.ok === false) throw new Error(data?.message || 'السيرفر ما ردّش.');
+  return data;
+}
+/** Deletes the audio files themselves from Cloudinary (frees the space). */
+export const destroyBookAudio = (texts) => {
+  const files = texts.filter((t) => t?.audioPublicId).map((t) => ({ publicId: t.audioPublicId, type: t.audioType || 'video' }));
+  return files.length ? audioApi({ action: 'destroy', files }) : Promise.resolve({ deleted: [] });
+};
+export const bookAudioUsage = () => audioApi({ action: 'usage' });
+export const cleanupBookAudio = () => audioApi({ action: 'cleanup' });
+export const formatBytes = (b = 0) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(2)} GB` : `${(b / 1024 ** 2).toFixed(1)} MB`);
 
 export const deleteBookText = (id) => deleteDoc(doc(db, BOOK_TEXTS, id));
 

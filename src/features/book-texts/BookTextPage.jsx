@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../../services/firebase';
 import { AccountStatusScreen } from '@v2/student/AccountStatusScreen.jsx';
-import { getBookText, goPath, logBookTextView, markBookTextListened, toArabicDigits as AN } from './bookTexts.service.js';
+import { bookGradeLabel, getBookText, goPath, gradeAllows, logBookTextView, markBookTextListened, toArabicDigits as AN } from './bookTexts.service.js';
 import './book-texts.css';
 
 const FONTS_ID = 'bt-fonts';
@@ -97,7 +97,10 @@ export default function BookTextPage({ textId, user, userData }) {
     getBookText(textId)
       .then((text) => {
         if (!alive) return;
-        if (!text || text.published === false) { setState({ status: 'missing', text: null }); return; }
+        const admin = userData?.isAdmin === true;
+        if (text?.denied) { setState({ status: 'grade', text: null }); return; }
+        if (!text || (text.published === false && !admin)) { setState({ status: 'missing', text: null }); return; }
+        if (!admin && !gradeAllows(text, userData?.grade)) { setState({ status: 'grade', text }); return; }
         setState({ status: 'ok', text });
         document.title = `${text.title} – أركان`;
         logBookTextView(user, userData, text).catch((e) => console.warn('book text view log failed', e));
@@ -107,7 +110,7 @@ export default function BookTextPage({ textId, user, userData }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [textId, user?.uid]);
 
-  const status = userData?.status;
+  const status = userData?.isAdmin ? 'active' : userData?.status;
   if (status === 'pending') return <AccountStatusScreen kind="pending" onSignOut={() => signOut(auth)} />;
   if (status === 'rejected') return <AccountStatusScreen kind="rejected" onSignOut={() => signOut(auth)} />;
   if (status === 'banned_all' || status === 'banned_content') return <AccountStatusScreen kind="banned" onSignOut={() => signOut(auth)} />;
@@ -120,6 +123,17 @@ export default function BookTextPage({ textId, user, userData }) {
       <Shell userData={userData}><main className="bt-wrap"><div className="bt-msg">
         <h1>النص ده لسه مش متاح</h1>
         <p>النصوص بتفتح بمسح الكود اللي جنب النص في الكتاب بس. امسح الكود تاني بالموبايل، ولو برضه ما فتحش يبقى المستر لسه ما نزّلش النص ده.</p>
+        <button type="button" className="bt-btn" onClick={() => goPath('/')}>ارجع للمنصة</button>
+      </div></main></Shell>
+    );
+  }
+
+  if (state.status === 'grade') {
+    const g = state.text?.grade;
+    return (
+      <Shell userData={userData}><main className="bt-wrap"><div className="bt-msg">
+        <h1>النص ده مش لصفّك</h1>
+        <p>{g ? `النص ده لطلاب ${bookGradeLabel(g)}، وحسابك مسجّل ${bookGradeLabel(userData?.grade)}.` : 'النص ده لطلاب صف تاني غير الصف المسجّل في حسابك.'} لو صفك في الحساب غلط، كلّم الإدارة يعدّلوه.</p>
         <button type="button" className="bt-btn" onClick={() => goPath('/')}>ارجع للمنصة</button>
       </div></main></Shell>
     );
