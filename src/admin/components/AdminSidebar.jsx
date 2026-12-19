@@ -8,7 +8,7 @@ export { TAB_ICONS, getLabel };
 const TAB_ICONS = {
   dashboard: 'activity', follow_up: 'target', users: 'graduation', all_users: 'users', password_resets: 'key',
   payments: 'card', subscriptions_legacy: 'wallet', finance_dashboard: 'card', courses: 'book', content: 'layers',
-  exams: 'file', question_bank: 'clipboard', smart_teacher: 'brain', parent_portal: 'users', smart_exam_engine: 'brain', assignments: 'clipboard', smart_hw: 'qr',
+  exams: 'file', question_bank: 'clipboard', smart_teacher: 'brain', parent_portal: 'users', smart_exam_engine: 'brain', assignments: 'clipboard', smart_hw: 'qr', book_texts: 'book',
   mistakes_admin: 'target', student_reports: 'trophy', student_groups: 'users', messages_center: 'message',
   notifications_admin: 'bell', security_center: 'shield', video_security: 'lock', app_convert: 'phone',
   admin_roles: 'shield', audit_logs: 'activity', platform_settings: 'settings',
@@ -17,7 +17,7 @@ const TAB_ICONS = {
 const GROUPS = [
   { title: 'الرئيسية', tabs: ['dashboard', 'follow_up'] },
   { title: 'الطلاب', tabs: ['users', 'all_users', 'student_groups', 'parent_portal', 'password_resets'] },
-  { title: 'التعليم', tabs: ['courses', 'content', 'assignments', 'smart_hw'] },
+  { title: 'التعليم', tabs: ['courses', 'content', 'assignments', 'smart_hw', 'book_texts'] },
   { title: 'الاختبارات', tabs: ['exams', 'question_bank', 'smart_teacher', 'smart_exam_engine', 'mistakes_admin', 'student_reports'] },
   { title: 'الماليات', tabs: ['payments', 'subscriptions_legacy', 'finance_dashboard'] },
   { title: 'التواصل', tabs: ['messages_center', 'notifications_admin'] },

@@ -103,7 +103,7 @@ service cloud.firestore {
         && (
           (exists(/databases/$(database)/documents/parent_links/$(userField('phone')))
             && get(/databases/$(database)/documents/parent_links/$(userField('phone'))).data.get('studentIds', []).hasAny([studentId]))
-          || 
+          ||
           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.linkedStudentId == studentId
           || (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.linkedStudentIds is list
             && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.linkedStudentIds.hasAny([studentId]))
@@ -327,6 +327,23 @@ service cloud.firestore {
         allow read, write: if canManageHomework();
       }
     }
+
+    // ===== جديد: نصوص الكتاب (QR) =====
+    // كل نص صفحة على /nus/<id>. الطالب لازم يكون داخل بحسابه.
+    match /book_texts/{textId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.get('published', true) != false);
+      allow write: if ownerAdmin() || canManageContent();
+    }
+
+    // سجل فتح الطالب لكل نص: مستند واحد لكل طالب في كل نص ({textId}_{uid}).
+    match /book_text_views/{viewId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create, update: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && viewId == request.resource.data.textId + '_' + request.auth.uid;
+      allow delete: if ownerAdmin() || canManageContent();
+    }
+    // ===== نهاية الجديد =====
 
     match /homework_results/{docId} {
       allow read: if isAdmin() || (signedIn() && resource.data.studentId == request.auth.uid) || isParentOf(resource.data.studentId);

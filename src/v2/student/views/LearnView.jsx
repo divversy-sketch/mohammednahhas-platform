@@ -8,6 +8,7 @@ import { arabicDateTime, normalizeArabic, orderOf, titleOf, toDate } from '../in
 import { FileRow, HtmlRow, LessonCard, SectionHead } from '../parts.jsx';
 import { Embed, StudentCoursesHub } from '../embeds.jsx';
 import { Poster } from '../cinema.jsx';
+import { goPath, listMyBookTextViews, toArabicDigits } from '@features/book-texts/bookTexts.service.js';
 
 function FilterBar({ q, setQ, placeholder, children }) {
   return (
@@ -131,6 +132,37 @@ function Live({ ctx }) {
   );
 }
 
+// «نصوصي»: النصوص اللي الطالب فتحها من أكواد QR في الكتاب، كل نص بصفحته.
+function MyTexts({ ctx }) {
+  const uid = ctx.user?.uid;
+  const [rows, setRows] = useState(null);
+  useEffect(() => {
+    if (!uid) return undefined;
+    let alive = true;
+    listMyBookTextViews(uid).then((r) => alive && setRows(r)).catch(() => alive && setRows([]));
+    return () => { alive = false; };
+  }, [uid]);
+  if (rows === null) return <div className="nx-card nx-stack"><Skeleton h={20} w="40%" /><Skeleton h={64} r={16} /><Skeleton h={64} r={16} /></div>;
+  if (!rows.length) return <Empty icon="book" title="لسه ما فتحتش أي نص" text="امسح كود QR اللي جنب أي نص في الكتاب، والنص هيتفتح هنا بالصوت والشرح ويتحفظ في «نصوصي»." />;
+  return (
+    <section className="nx-card nx-sec">
+      <SectionHead title="النصوص اللي فتحتها من الكتاب" icon="book" count={rows.length} />
+      <div className="nx-list nx-stagger">
+        {rows.map((r) => (
+          <button key={r.id} type="button" className="nx-row" onClick={() => goPath(`/nus/${r.textId}`)} style={{ textAlign: 'start', width: '100%' }}>
+            <span className={`nx-tile ${r.listened ? 'nx-tile--patina' : ''}`}><Icon name={r.listened ? 'checkCircle' : 'book'} /></span>
+            <span className="nx-row__main">
+              <span className="nx-row__title">{r.title || 'نص'}</span>
+              <span className="nx-row__sub">{r.unit ? `${r.unit} · نص ${toArabicDigits(r.no)}` : ''}{r.count ? ` · فتحته ${formatNumber(r.count)} مرة` : ''}{r.listened ? ' · سمعته' : ''}</span>
+            </span>
+            <Icon name="chevronLeft" />
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function LearnView({ ctx, route }) {
   switch (route.sub) {
     case 'courses':
@@ -138,6 +170,7 @@ export default function LearnView({ ctx, route }) {
     case 'interactive':
     case 'files': return <Files ctx={ctx} />;
     case 'live': return <Live ctx={ctx} />;
+    case 'texts': return <MyTexts ctx={ctx} />;
     default: return <Lectures ctx={ctx} />;
   }
 }

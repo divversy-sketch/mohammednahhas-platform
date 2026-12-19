@@ -134,6 +134,11 @@ export const adminPageMeta = {
     title: 'إعدادات المنصة',
     description: 'تصميم المنصة الافتراضي، الوضع النهاري والليلي، وبيانات المنصة العامة.',
   },
+  book_texts: {
+    eyebrow: 'الكتاب',
+    title: 'نصوص الكتاب QR',
+    description: 'كل نص له QR لوحده: الطالب يدخل بحسابه ويسمع النص ويقرا شرحه على المنصة.',
+  },
   smart_teacher: {
     eyebrow: 'مساعد ذكي',
     title: 'المعلم الذكي',

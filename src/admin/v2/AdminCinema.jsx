@@ -18,7 +18,7 @@ import { AdminInboxButton } from './AdminInbox.jsx';
 export const ADMIN_GROUPS = [
   { key: 'home', title: 'القيادة', icon: 'chart', tabs: ['dashboard', 'follow_up'] },
   { key: 'students', title: 'الطلاب', icon: 'users', tabs: ['users', 'all_users', 'student_groups', 'parent_portal', 'password_resets'] },
-  { key: 'teach', title: 'التعليم', icon: 'book', tabs: ['courses', 'content', 'assignments', 'smart_hw'] },
+  { key: 'teach', title: 'التعليم', icon: 'book', tabs: ['courses', 'content', 'assignments', 'smart_hw', 'book_texts'] },
   { key: 'exams', title: 'الاختبارات', icon: 'exam', tabs: ['exam_live', 'exams', 'question_bank', 'smart_teacher', 'smart_exam_engine', 'mistakes_admin', 'student_reports'] },
   { key: 'money', title: 'الماليات', icon: 'wallet', tabs: ['payments', 'subscriptions_legacy', 'finance_dashboard'] },
   { key: 'talk', title: 'التواصل', icon: 'message', tabs: ['messages_center', 'notifications_admin'] },
@@ -28,7 +28,7 @@ export const ADMIN_GROUPS = [
 export const ADMIN_TAB_ICON = {
   dashboard: 'chart', follow_up: 'target', users: 'grade', all_users: 'users', password_resets: 'key',
   payments: 'wallet', subscriptions_legacy: 'ticket', finance_dashboard: 'trend', courses: 'book', content: 'layers',
-  exam_live: 'live', exams: 'exam', question_bank: 'fileText', smart_teacher: 'spark', parent_portal: 'user', smart_exam_engine: 'rocket', assignments: 'file', smart_hw: 'qr',
+  exam_live: 'live', exams: 'exam', question_bank: 'fileText', smart_teacher: 'spark', parent_portal: 'user', smart_exam_engine: 'rocket', assignments: 'file', smart_hw: 'qr', book_texts: 'book',
   mistakes_admin: 'mistake', student_reports: 'trophy', student_groups: 'users', messages_center: 'message',
   notifications_admin: 'bell', security_center: 'shield', video_security: 'lock', app_convert: 'phone',
   admin_roles: 'key', audit_logs: 'fileText', platform_settings: 'settings',

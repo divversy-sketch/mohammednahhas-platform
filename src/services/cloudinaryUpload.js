@@ -157,3 +157,29 @@ export async function uploadToCloudinary(file, { kind = 'auto', folder = 'nahhas
     originalFilename: data.original_filename || file.name,
   };
 }
+
+/**
+ * Cloudinary downloads the file itself from a public URL (e.g. a Google Drive file shared «أي حد معاه اللينك»),
+ * so nothing passes through the admin's browser. Audio is stored under the "video" resource type.
+ */
+export async function uploadRemoteUrlToCloudinary(remoteUrl, { resourceType = 'video', folder = 'nahhas-platform', onProgress } = {}) {
+  const url = String(remoteUrl || '').trim();
+  if (!/^https?:\/\//i.test(url)) throw new Error('الرابط مش صحيح.');
+  const opts = { resourceType, folder, onProgress };
+  let data;
+  try {
+    data = await uploadSigned(url, opts);
+  } catch (signedError) {
+    if (!ALLOW_UNSIGNED_FALLBACK) throw signedError;
+    data = await uploadUnsigned(url, opts);
+  }
+  return {
+    url: data.secure_url,
+    publicId: data.public_id,
+    resourceType: data.resource_type,
+    bytes: data.bytes,
+    format: data.format || '',
+    duration: data.duration || 0,
+    originalFilename: data.original_filename || '',
+  };
+}

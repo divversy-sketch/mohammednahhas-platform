@@ -13,6 +13,7 @@ export const SUBS = {
     { key: 'courses', label: 'الكورسات', icon: 'layers' },
     { key: 'files', label: 'الملفات', icon: 'fileText' },
     { key: 'live', label: 'الحصص اللايف', icon: 'live' },
+    { key: 'texts', label: 'نصوصي', icon: 'book' },
   ],
   exams: [
     { key: 'open', label: 'المتاحة', icon: 'exam' },
@@ -42,7 +43,7 @@ const ALIASES = {
   home: 'home',
   lectures: 'learn:lectures', videos: 'learn:lectures', learn: 'learn',
   courses: 'learn:courses', htmls: 'learn:files', interactiveExams: 'exams:lesson', interactive: 'learn:files', 'learn:interactive': 'learn:files', lessonExams: 'exams:lesson',
-  files: 'learn:files', library: 'learn:files', live: 'learn:live',
+  files: 'learn:files', library: 'learn:files', live: 'learn:live', texts: 'learn:texts', bookTexts: 'learn:texts', book_texts: 'learn:texts',
   exams: 'exams', assignments: 'exams:homework', homework: 'exams:homework', smartHomeworkResults: 'exams:homework',
   reviewQuiz: 'exams:quiz', review_quiz: 'exams:quiz',
   performance: 'progress', progress: 'progress', mistakesBank: 'progress:mistakes', mistakes_bank: 'progress:mistakes', mistakes: 'progress:mistakes',
