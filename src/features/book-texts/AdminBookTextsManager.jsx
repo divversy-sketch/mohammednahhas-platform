@@ -1,29 +1,29 @@
 // صفحة الأدمن «نصوص الكتاب QR»: كل نص له رابط وQR خاص بيه على المنصة (/nus/<id>).
 // من هنا: استيراد نصوص الكتاب، رفع الصوت على Cloudinary (أو نقله من درايف بضغطة)، نسخ الرابط، تحميل QR، إخفاء وتعديل.
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, BookOpen, ClipboardList, Download, Edit, Eye, ExternalLink, Loader2, PlusCircle, QrCode, RefreshCw, Save, Trash2, Upload, UploadCloud, X } from '../../shared/icons/lucide-shim.jsx';
+import { useCallback, useEffect, useState } from 'react';
+import { AlertTriangle, BookOpen, ClipboardList, Download, Edit, Eye, ExternalLink, GraduationCap, Loader2, PlusCircle, QrCode, RefreshCw, Save, Sparkles, Trash2, Upload, UploadCloud, X } from '../../shared/icons/lucide-shim.jsx';
 import { platformConfirm, platformNotify } from '../../shared/core/platformShared.jsx';
 import { uploadRemoteUrlToCloudinary, uploadToCloudinary } from '../../services/cloudinaryUpload.js';
 import {
-  bookTextLink, countBookTextViews, deleteBookText, deleteBookTexts, driveDownloadUrl, driveIdFrom, importBookTexts, legacyTexts, listBookTexts, saveBookText, toArabicDigits as AN,
+  BOOK_GRADES, bookAudioUsage, bookGradeLabel, bookTextLink, cleanupBookAudio, countBookTextViews, deleteBookText, deleteBookTexts, destroyBookAudio,
+  driveDownloadUrl, driveIdFrom, formatBytes, importBookTexts, legacyTexts, listBookTexts, newBookTextId, saveBookText, toArabicDigits as AN,
 } from './bookTexts.service.js';
+import { downloadQr, downloadQrZip, qrUrl } from './bookTexts.qr.js';
+import BulkAddTexts from './AdminBookTextsBulkAdd.jsx';
 
 const FOLDER = 'nahhas-platform/book-texts';
-const qrUrl = (link, size = 180) => `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&margin=8&data=${encodeURIComponent(link)}`;
 const notify = (m, t = 'info') => platformNotify(m, t);
+const GradeSelect = ({ value, onChange, className = '', label = 'الصف' }) => (
+  <select aria-label={label} className={`border rounded-xl bg-white text-slate-900 ${className}`} value={value || 'all'} onChange={(e) => onChange(e.target.value)}>
+    {BOOK_GRADES.map((g) => <option key={g} value={g}>{bookGradeLabel(g)}</option>)}
+  </select>
+);
 
-async function downloadQr(link, name) {
-  try {
-    const res = await fetch(qrUrl(link, 600));
-    const blob = await res.blob();
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${name}-qr.png`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  } catch {
-    window.open(qrUrl(link, 600), '_blank', 'noopener');
-  }
+/** Deletes the files from Cloudinary; if the server can't, says so and returns false (the caller still goes on). */
+async function destroyFiles(list) {
+  if (!list.some((t) => t.audioPublicId)) return true;
+  try { await destroyBookAudio(list); return true; }
+  catch (e) { notify(`الملف اتشال من المنصة بس لسه على Cloudinary: ${e.message}`, 'warning'); return false; }
 }
 
 function Badge({ ok, yes, no }) {
@@ -32,7 +32,7 @@ function Badge({ ok, yes, no }) {
 
 function Editor({ text, onClose, onSaved }) {
   const [d, setD] = useState(() => ({
-    title: text.title || '', unit: text.unit || '', no: text.no || 1, order: text.order ?? 99, intro: text.intro || '', sum: text.sum || '',
+    title: text.title || '', unit: text.unit || '', no: text.no || 1, order: text.order ?? 99, intro: text.intro || '', sum: text.sum || '', grade: text.grade || 'all', bookTitle: text.bookTitle || '',
     items: (text.items || []).map((it) => ({ v: it.v || '', e: it.e || '' })),
   }));
   const [saving, setSaving] = useState(false);
@@ -53,7 +53,9 @@ function Editor({ text, onClose, onSaved }) {
           <label className="md:col-span-2 text-xs font-black text-slate-500">العنوان<input className="border p-3 rounded-xl w-full text-base text-slate-900" value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} /></label>
           <label className="text-xs font-black text-slate-500">رقم النص<input type="number" min="1" className="border p-3 rounded-xl w-full text-base text-slate-900" value={d.no} onChange={(e) => setD({ ...d, no: e.target.value })} /></label>
           <label className="text-xs font-black text-slate-500">الترتيب<input type="number" className="border p-3 rounded-xl w-full text-base text-slate-900" value={d.order} onChange={(e) => setD({ ...d, order: e.target.value })} /></label>
-          <label className="md:col-span-4 text-xs font-black text-slate-500">الوحدة<input className="border p-3 rounded-xl w-full text-base text-slate-900" value={d.unit} onChange={(e) => setD({ ...d, unit: e.target.value })} /></label>
+          <label className="md:col-span-2 text-xs font-black text-slate-500">الوحدة<input className="border p-3 rounded-xl w-full text-base text-slate-900" value={d.unit} onChange={(e) => setD({ ...d, unit: e.target.value })} /></label>
+          <label className="text-xs font-black text-slate-500">الصف<GradeSelect className="p-3 w-full text-base" value={d.grade} onChange={(grade) => setD({ ...d, grade })} /></label>
+          <label className="text-xs font-black text-slate-500">اسم الكتاب<input className="border p-3 rounded-xl w-full text-base text-slate-900" value={d.bookTitle} onChange={(e) => setD({ ...d, bookTitle: e.target.value })} /></label>
           <label className="md:col-span-4 text-xs font-black text-slate-500">المقدمة «قبل ما نبدأ»<textarea className="border p-3 rounded-xl w-full h-20 text-base text-slate-900" value={d.intro} onChange={(e) => setD({ ...d, intro: e.target.value })} /></label>
         </div>
         <p className="text-xs text-slate-500">البيت: اكتب الشطرين وبينهم ✽ . الكلمة اللي بين «» بتظهر ملوّنة للطالب.</p>
@@ -159,21 +161,21 @@ function BulkUpload({ texts, onUploaded }) {
   );
 }
 
-function NewText({ texts, onCreated }) {
+function NewText({ texts, grade, onCreated }) {
   const [open, setOpen] = useState(false);
-  const [d, setD] = useState({ id: '', title: '', unit: '', no: 1 });
+  const blank = () => ({ title: '', unit: '', no: 1, grade: grade && grade !== 'all' ? grade : '1sec' });
+  const [d, setD] = useState(blank);
   const create = async () => {
-    const id = d.id.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-');
-    if (!id || !d.title.trim()) { notify('اكتب كود النص (إنجليزي، مثل book2-1) والعنوان.', 'warning'); return; }
-    if (texts.some((t) => t.id === id)) { notify('الكود ده مستخدم قبل كده.', 'warning'); return; }
-    await saveBookText(id, { title: d.title.trim(), unit: d.unit.trim(), no: Number(d.no) || 1, order: (texts.length + 1) * 10, items: [], intro: '', sum: '', audioUrl: '', driveUrl: '', published: true });
-    notify('اتضاف النص. كمّل الأبيات والشرح من «تعديل الشرح».', 'success');
-    setD({ id: '', title: '', unit: '', no: 1 }); setOpen(false); onCreated();
+    if (!d.title.trim()) { notify('اكتب عنوان النص.', 'warning'); return; }
+    const id = newBookTextId(d.grade);
+    await saveBookText(id, { title: d.title.trim(), unit: d.unit.trim(), no: Number(d.no) || 1, grade: d.grade, order: (texts.length + 1) * 10, items: [], intro: '', sum: '', audioUrl: '', driveUrl: '', published: true });
+    notify('اتضاف النص بـQR جديد. كمّل الأبيات والشرح من «تعديل الشرح».', 'success');
+    setD(blank()); setOpen(false); onCreated();
   };
-  if (!open) return <button type="button" onClick={() => setOpen(true)} className="bg-slate-900 text-white px-4 py-3 rounded-2xl font-black flex items-center gap-2"><PlusCircle size={18} /> نص جديد</button>;
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className="bg-slate-900 text-white px-4 py-3 rounded-2xl font-black flex items-center gap-2"><PlusCircle size={18} /> نص واحد</button>;
   return (
     <div className="w-full bg-white border rounded-2xl p-3 grid grid-cols-1 md:grid-cols-5 gap-2 items-end">
-      <label className="text-xs font-black text-slate-500">كود النص<input dir="ltr" className="border p-2 rounded-xl w-full text-sm text-slate-900" placeholder="book2-1" value={d.id} onChange={(e) => setD({ ...d, id: e.target.value })} /></label>
+      <label className="text-xs font-black text-slate-500">الصف<GradeSelect className="p-2 w-full text-sm" value={d.grade} onChange={(g) => setD({ ...d, grade: g })} /></label>
       <label className="md:col-span-2 text-xs font-black text-slate-500">العنوان<input className="border p-2 rounded-xl w-full text-sm text-slate-900" value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} /></label>
       <label className="text-xs font-black text-slate-500">الوحدة<input className="border p-2 rounded-xl w-full text-sm text-slate-900" value={d.unit} onChange={(e) => setD({ ...d, unit: e.target.value })} /></label>
       <div className="flex gap-2"><button type="button" onClick={create} className="bg-blue-700 text-white px-4 py-2 rounded-xl font-black text-sm">إضافة</button><button type="button" onClick={() => setOpen(false)} className="bg-slate-100 px-3 py-2 rounded-xl font-black text-sm">إلغاء</button></div>
@@ -181,7 +183,7 @@ function NewText({ texts, onCreated }) {
   );
 }
 
-function TextCard({ t, views, busy, progress, onUpload, onDrive, onDriveUrl, onToggle, onEdit, onRemoveAudio, onDelete }) {
+function TextCard({ t, views, busy, progress, onUpload, onDrive, onDriveUrl, onToggle, onEdit, onRemoveAudio, onDelete, onGrade }) {
   const link = bookTextLink(t.id);
   const [drive, setDrive] = useState(t.driveUrl || '');
   useEffect(() => setDrive(t.driveUrl || ''), [t.driveUrl]);
@@ -192,6 +194,10 @@ function TextCard({ t, views, busy, progress, onUpload, onDrive, onDriveUrl, onT
           <span className="text-xs bg-slate-900 text-white px-2 py-1 rounded-full font-bold">نص {AN(t.no)}</span>
           <h4 className="font-black text-lg text-slate-900">{t.title}</h4>
           <span className="text-xs bg-slate-100 px-2 py-1 rounded-full font-bold">{t.unit}</span>
+          <span className="text-xs bg-violet-50 text-violet-700 px-2 py-1 rounded-full font-bold flex items-center gap-1"><GraduationCap size={14} />
+            <GradeSelect className="border-0 bg-transparent text-violet-700 font-bold text-xs p-0" label={`صف ${t.title}`} value={t.grade} onChange={onGrade} />
+          </span>
+          {t.audioBytes > 0 && <span className="text-xs bg-slate-50 text-slate-500 px-2 py-1 rounded-full font-bold" dir="ltr">{formatBytes(t.audioBytes)}</span>}
           <Badge ok={Boolean(t.audioUrl)} yes="الصوت على المنصة ✓" no="لسه من غير صوت" />
           <Badge ok={t.published !== false} yes="ظاهر للطلاب" no="مخفي" />
           <span className="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded-full font-bold">فتحه {views == null ? '…' : AN(views)} طالب</span>
@@ -235,7 +241,11 @@ export default function AdminBookTextsManager() {
   const [editing, setEditing] = useState(null);
   const [bulk, setBulk] = useState('');
   const [q, setQ] = useState('');
+  const [grade, setGrade] = useState('');
   const [loadError, setLoadError] = useState(false);
+  const [usage, setUsage] = useState(null); // { files, bytes, orphans, orphanBytes } | { error }
+  const [cleaning, setCleaning] = useState(false);
+  const refreshUsage = useCallback(() => { bookAudioUsage().then(setUsage).catch((e) => setUsage({ error: e.message })); }, []);
 
   const load = useCallback(async () => {
     try {
@@ -253,7 +263,7 @@ export default function AdminBookTextsManager() {
       countBookTextViews(list.map((t) => t.id)).then(setViews).catch(() => {});
     } catch (e) { console.error(e); setTexts([]); setLoadError(true); }
   }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); refreshUsage(); }, [load, refreshUsage]);
 
   const patchLocal = (id, patch) => setTexts((list) => list.map((t) => (t.id === id ? { ...t, ...patch } : t)));
 
@@ -272,9 +282,12 @@ export default function AdminBookTextsManager() {
   };
 
   const saveAudio = async (t, up) => {
-    const patch = { audioUrl: up.url, audioPublicId: up.publicId || '', audioBytes: up.bytes || 0 };
+    const patch = { audioUrl: up.url, audioPublicId: up.publicId || '', audioBytes: up.bytes || 0, audioType: up.resourceType || 'video' };
     await saveBookText(t.id, patch);
     patchLocal(t.id, patch);
+    // the old recording is replaced: delete its file so it doesn't keep taking space
+    if (t.audioPublicId && t.audioPublicId !== patch.audioPublicId) destroyBookAudio([t]).catch(() => {});
+    refreshUsage();
   };
 
   const uploadFile = (t, file) => withBusy(t.id, async (onProgress) => {
@@ -309,39 +322,71 @@ export default function AdminBookTextsManager() {
     notify(`اتنقل ${AN(ok)} من ${AN(todo.length)} ملف صوت من درايف للمنصة.`, ok === todo.length ? 'success' : 'warning');
   };
 
+  const scopeName = grade ? `نصوص ${bookGradeLabel(grade)}` : 'كل النصوص';
   const removeText = async (t) => {
-    if (!platformConfirm(`تحذف «${t.title}» من المنصة؟ الـQR بتاعه مش هيفتح حاجة لحد ما تستورده تاني.`)) return;
-    await deleteBookText(t.id); setTexts((l) => l.filter((x) => x.id !== t.id)); notify('اتحذف النص.', 'success');
+    if (!platformConfirm(`تحذف «${t.title}» وملف الصوت بتاعه نهائي؟ الـQR بتاعه مش هيفتح حاجة تاني.`)) return;
+    const ok = await destroyFiles([t]);
+    await deleteBookText(t.id); setTexts((l) => l.filter((x) => x.id !== t.id));
+    if (ok) notify('اتحذف النص وملف الصوت.', 'success');
+    refreshUsage();
   };
   const removeAll = async () => {
-    if (!platformConfirm(`تحذف كل النصوص (${AN(total)} نص) من المنصة؟`)) return;
-    if (!platformConfirm('متأكد؟ الحذف ده مالوش رجوع.')) return;
-    await deleteBookTexts((texts || []).map((t) => t.id)); setTexts([]); notify('اتحذفت كل النصوص.', 'success');
+    const list = shown;
+    if (!list.length) return;
+    if (!platformConfirm(`تحذف ${scopeName} (${AN(list.length)} نص) وكل الصوتيات بتاعتها من Cloudinary؟`)) return;
+    if (!platformConfirm('متأكد؟ الحذف ده مالوش رجوع، والـQR بتاعتهم مش هتفتح تاني.')) return;
+    const ok = await destroyFiles(list);
+    const ids = new Set(list.map((t) => t.id));
+    await deleteBookTexts([...ids]); setTexts((l) => l.filter((t) => !ids.has(t.id)));
+    if (ok) notify(`اتحذف ${AN(ids.size)} نص وصوتياتهم.`, 'success');
+    refreshUsage();
   };
   const removeAllAudio = async () => {
-    const list = (texts || []).filter((t) => t.audioUrl);
-    if (!list.length || !platformConfirm(`تشيل الصوت من ${AN(list.length)} نص؟ (الملفات نفسها هتفضل على Cloudinary)`)) return;
-    await Promise.all(list.map((t) => saveBookText(t.id, { audioUrl: '', audioPublicId: '' })));
-    setTexts((l) => l.map((t) => ({ ...t, audioUrl: '', audioPublicId: '' }))); notify('اتشال الصوت من كل النصوص.', 'success');
+    const list = shown.filter((t) => t.audioUrl);
+    if (!list.length || !platformConfirm(`تمسح صوت ${AN(list.length)} نص من Cloudinary نهائي؟ (النصوص نفسها هتفضل)`)) return;
+    const ok = await destroyFiles(list);
+    const clear = { audioUrl: '', audioPublicId: '', audioBytes: 0 };
+    await Promise.all(list.map((t) => saveBookText(t.id, clear)));
+    const ids = new Set(list.map((t) => t.id));
+    setTexts((l) => l.map((t) => (ids.has(t.id) ? { ...t, ...clear } : t)));
+    if (ok) notify(`اتمسح صوت ${AN(list.length)} نص من Cloudinary.`, 'success');
+    refreshUsage();
+  };
+  const cleanup = async () => {
+    if (!usage?.orphans || !platformConfirm(`تمسح ${AN(usage.orphans)} ملف صوت مش مربوطين بأي نص (${formatBytes(usage.orphanBytes)})؟`)) return;
+    setCleaning(true);
+    try { const r = await cleanupBookAudio(); notify(`اتمسح ${AN(r.deleted?.length || 0)} ملف ووفّرت ${formatBytes(r.freedBytes)}.`, 'success'); }
+    catch (e) { notify(e.message, 'error'); } finally { setCleaning(false); refreshUsage(); }
   };
   const onBulkUploaded = async (id, up) => { const t = (texts || []).find((x) => x.id === id); if (t) await saveAudio(t, up); };
 
   const toggle = async (t) => { const published = t.published === false; await saveBookText(t.id, { published }); patchLocal(t.id, { published }); };
   const removeAudio = async (t) => {
-    if (!platformConfirm(`تحذف الصوت من «${t.title}»؟ (الملف نفسه هيفضل على Cloudinary)`)) return;
-    await saveBookText(t.id, { audioUrl: '', audioPublicId: '' }); patchLocal(t.id, { audioUrl: '', audioPublicId: '' });
+    if (!platformConfirm(`تمسح صوت «${t.title}» من Cloudinary نهائي؟`)) return;
+    const ok = await destroyFiles([t]);
+    const clear = { audioUrl: '', audioPublicId: '', audioBytes: 0 };
+    await saveBookText(t.id, clear); patchLocal(t.id, clear);
+    if (ok) notify('اتمسح الصوت.', 'success');
+    refreshUsage();
   };
+  const changeGrade = async (t, g) => { await saveBookText(t.id, { grade: g }); patchLocal(t.id, { grade: g }); notify(`«${t.title}» بقى لـ ${bookGradeLabel(g)}.`, 'success'); };
 
-  const units = useMemo(() => {
-    const list = (texts || []).filter((t) => !q || `${t.title} ${t.unit}`.includes(q.trim()));
-    const map = new Map();
-    list.forEach((t) => { const k = t.unit || 'نصوص'; if (!map.has(k)) map.set(k, []); map.get(k).push(t); });
-    return [...map.entries()];
-  }, [texts, q]);
+  // (plain values: cheap, and the delete handlers above read «shown» when clicked)
+  const gradeCounts = {};
+  (texts || []).forEach((t) => { const g = t.grade || 'all'; gradeCounts[g] = (gradeCounts[g] || 0) + 1; });
+  const shown = (texts || []).filter((t) => !grade || (t.grade || 'all') === grade);
+  const unitMap = new Map();
+  shown.filter((t) => !q || `${t.title} ${t.unit}`.includes(q.trim())).forEach((t) => {
+    const k = `${grade ? '' : `${bookGradeLabel(t.grade)} · `}${t.unit || 'نصوص'}`;
+    if (!unitMap.has(k)) unitMap.set(k, []);
+    unitMap.get(k).push(t);
+  });
+  const units = [...unitMap.entries()];
 
   const total = texts?.length || 0;
-  const withAudio = (texts || []).filter((t) => t.audioUrl).length;
-  const opened = Object.values(views).reduce((s, n) => s + (n || 0), 0);
+  const withAudio = shown.filter((t) => t.audioUrl).length;
+  const opened = shown.reduce((s, t) => s + (views[t.id] || 0), 0);
+  const nextOrder = ((texts || []).reduce((m, t) => Math.max(m, Number(t.order) || 0), 0) || 0) + 10;
 
   return (
     <div className="space-y-6" dir="rtl">
@@ -358,19 +403,42 @@ export default function AdminBookTextsManager() {
                   <button type="button" disabled={Boolean(bulk)} onClick={moveAllFromDrive} className="bg-amber-500 text-white px-4 py-3 rounded-2xl font-black flex items-center gap-2 disabled:opacity-60"><RefreshCw size={18} /> انقل كل الصوتيات من درايف</button>
                   <button type="button" onClick={() => runImport(false)} className="bg-slate-100 px-4 py-3 rounded-2xl font-black text-sm">ضيف النصوص الناقصة</button>
                   <button type="button" onClick={() => runImport(true)} className="bg-slate-100 px-4 py-3 rounded-2xl font-black text-sm">رجّع الشرح زي الكتاب</button>
-                  <button type="button" onClick={removeAllAudio} className="bg-red-50 text-red-600 px-4 py-3 rounded-2xl font-black text-sm">احذف كل الصوتيات</button>
-                  <button type="button" onClick={removeAll} className="bg-red-600 text-white px-4 py-3 rounded-2xl font-black text-sm flex items-center gap-2"><Trash2 size={16} /> احذف كل النصوص</button>
                 </>}
-            <NewText texts={texts || []} onCreated={load} />
+            <NewText texts={texts || []} grade={grade} onCreated={load} />
           </div>
         </div>
+        <BulkAddTexts key={grade || 'x'} defaultGrade={grade || '1sec'} nextOrder={nextOrder} onDone={() => { load(); refreshUsage(); }} />
+        {total > 0 && (
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="الصف">
+            <button type="button" role="tab" aria-selected={!grade} onClick={() => setGrade('')} className={`px-4 py-2 rounded-full text-sm font-black ${!grade ? 'bg-violet-700 text-white' : 'bg-white border'}`}>كل الصفوف ({AN(total)})</button>
+            {BOOK_GRADES.filter((g) => gradeCounts[g]).map((g) => (
+              <button key={g} type="button" role="tab" aria-selected={grade === g} onClick={() => setGrade(g)} className={`px-4 py-2 rounded-full text-sm font-black flex items-center gap-1 ${grade === g ? 'bg-violet-700 text-white' : 'bg-white border'}`}><GraduationCap size={14} /> {bookGradeLabel(g)} ({AN(gradeCounts[g])})</button>
+            ))}
+          </div>
+        )}
         {total > 0 && (
           <div className="grid grid-cols-3 gap-3 text-center">
-            <div className="bg-white rounded-2xl border p-3"><b className="text-2xl block">{AN(total)}</b><span className="text-xs text-slate-500">نص</span></div>
+            <div className="bg-white rounded-2xl border p-3"><b className="text-2xl block">{AN(shown.length)}</b><span className="text-xs text-slate-500">نص</span></div>
             <div className="bg-white rounded-2xl border p-3"><b className="text-2xl block">{AN(withAudio)}</b><span className="text-xs text-slate-500">صوته على المنصة</span></div>
             <div className="bg-white rounded-2xl border p-3"><b className="text-2xl block">{AN(opened)}</b><span className="text-xs text-slate-500">مرة فتح طلاب</span></div>
           </div>
         )}
+        <div className="bg-white rounded-2xl border p-3 flex flex-col md:flex-row md:items-center gap-3 justify-between">
+          <div className="text-sm">
+            <b className="flex items-center gap-2"><UploadCloud size={16} className="text-teal-600" /> مساحة صوتيات النصوص على Cloudinary</b>
+            {!usage && <span className="text-slate-500">بيحسب…</span>}
+            {usage?.error && <span className="text-red-600 block">{usage.error}</span>}
+            {usage && !usage.error && <span className="text-slate-600 block">{AN(usage.files)} ملف · {formatBytes(usage.bytes)}{usage.orphans ? ` · منهم ${AN(usage.orphans)} ملف مش مربوط بأي نص (${formatBytes(usage.orphanBytes)})` : ' · مفيش ملفات زيادة'}</span>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {usage?.orphans > 0 && <button type="button" disabled={cleaning} onClick={cleanup} className="bg-teal-700 text-white px-4 py-2 rounded-xl text-sm font-black flex items-center gap-2 disabled:opacity-60">{cleaning ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />} نضّف الملفات الزيادة</button>}
+            {shown.length > 0 && <>
+              <button type="button" onClick={() => downloadQrZip(shown, `QR-${scopeName}`)} className="bg-blue-100 text-blue-700 px-4 py-2 rounded-xl text-sm font-black flex items-center gap-2"><Download size={16} /> كل الـQR (ZIP)</button>
+              <button type="button" onClick={removeAllAudio} className="bg-red-50 text-red-600 px-4 py-2 rounded-xl text-sm font-black">امسح صوتيات {scopeName}</button>
+              <button type="button" onClick={removeAll} className="bg-red-600 text-white px-4 py-2 rounded-xl text-sm font-black flex items-center gap-2"><Trash2 size={16} /> احذف {scopeName}</button>
+            </>}
+          </div>
+        </div>
         {loadError && (
           <div className="bg-red-50 text-red-700 rounded-2xl p-4 font-bold flex gap-2" role="alert"><AlertTriangle className="flex-none" />
             <span>ما قدرتش أقرا النصوص من Firestore. غالبًا قواعد Firestore الجديدة لسه ما اتنشرتش: افتح Firebase Console ← Firestore Database ← Rules، وضيف قواعد «book_texts» واضغط Publish، وبعدين اعمل تحديث للصفحة.</span>
@@ -383,7 +451,7 @@ export default function AdminBookTextsManager() {
       {texts === null && <p className="text-center text-slate-500 py-8 flex items-center justify-center gap-2"><Loader2 className="animate-spin" /> بيحمّل…</p>}
       {texts && total === 0 && <p className="text-center text-slate-500 bg-white rounded-2xl p-6">لسه مفيش نصوص. اضغط «استورد نصوص أركان» فوق.</p>}
 
-      {total > 0 && <BulkUpload texts={texts} onUploaded={onBulkUploaded} />}
+      {shown.length > 0 && <BulkUpload key={grade || 'all'} texts={shown} onUploaded={onBulkUploaded} />}
 
       {units.map(([unit, list]) => (
         <section key={unit} className="glass-panel p-4 md:p-6 rounded-3xl space-y-4">
@@ -402,6 +470,7 @@ export default function AdminBookTextsManager() {
               onEdit={() => setEditing(t)}
               onRemoveAudio={() => removeAudio(t)}
               onDelete={() => removeText(t)}
+              onGrade={(g) => changeGrade(t, g)}
             />
           ))}
         </section>
