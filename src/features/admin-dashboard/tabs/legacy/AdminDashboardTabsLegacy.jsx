@@ -46,6 +46,7 @@ import { AdminGlobalSearch, AdminLiveClassesPanel, AdminCertificatesPanel, Admin
 import AdminAllUsersTab from '../users/AdminAllUsersTab.jsx';
 import AdminSmartTeacherManager from '@features/smart-teacher/AdminSmartTeacherManager.jsx';
 import AdminParentLinkManager from '@features/smart-teacher/AdminParentLinkManager.jsx';
+import AdminBookTextsManager from '@features/book-texts/AdminBookTextsManager.jsx';
 import AdminDashboardOverviewTab from '../dashboard/AdminDashboardOverviewTab.jsx';
 
 import AdminDashboardTab from '../split/AdminDashboardTab.jsx';
@@ -372,6 +373,8 @@ export default function AdminDashboardTabs({ ctx }) {
           {activeTab === 'smart_teacher' && <AdminSmartTeacherManager />}
 
           {activeTab === 'parent_portal' && <AdminParentLinkManager />}
+
+          {activeTab === 'book_texts' && <AdminBookTextsManager />}
 
           <AdminSmartExamEngineTab ctx={tabCtx} />
 

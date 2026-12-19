@@ -37,6 +37,7 @@ export const ADMIN_TAB_LABELS = Object.freeze({
   exam_live: 'مراقبة الامتحانات لايف',
   exams: 'الامتحانات والنتائج',
   smart_hw: 'الواجب الذكي QR',
+  book_texts: 'نصوص الكتاب QR',
   content: 'المحتوى',
   courses: 'الكورسات التعليمية',
   mistakes_admin: 'بنك الأخطاء',
@@ -49,7 +50,7 @@ export const ROLE_TAB_ACCESS = Object.freeze({
   manager: Object.keys(ADMIN_TAB_LABELS).filter((tab) => !['admin_roles'].includes(tab)),
   exams_supervisor: ['dashboard', 'follow_up', 'exams', 'question_bank', 'smart_exam_engine', 'security_center', 'video_security', 'student_reports', 'mistakes_admin'],
   students_supervisor: ['dashboard', 'follow_up', 'users', 'all_users', 'student_reports', 'student_groups', 'parent_portal', 'messages_center', 'notifications_admin', 'password_resets'],
-  content_supervisor: ['dashboard', 'content', 'courses', 'assignments', 'smart_hw', 'question_bank', 'smart_teacher', 'notifications_admin'],
+  content_supervisor: ['dashboard', 'content', 'courses', 'assignments', 'smart_hw', 'book_texts', 'question_bank', 'smart_teacher', 'notifications_admin'],
   finance_supervisor: ['dashboard', 'payments', 'subscriptions_legacy', 'finance_dashboard', 'all_users'],
   support: ['dashboard', 'users', 'all_users', 'messages_center', 'password_resets', 'notifications_admin'],
 });
@@ -102,6 +103,12 @@ export const canAccessAdminTab = (adminProfile, rawTab) => {
   const tab = rawTab === 'exam_live' ? 'exams' : rawTab;
   if (!tab) return false;
   if (isOwnerEmail(adminProfile?.email) || adminProfile?.adminRole === 'owner' || adminProfile?.permissions?.includes('all')) return true;
+  // تاب جديدة: تظهر لأي حد بيدير المحتوى حتى لو صلاحياته متسجلة قبل ما التاب تتضاف
+  if (tab === 'book_texts') {
+    const perms = adminProfile?.permissions || [];
+    const tabs = adminProfile?.allowedTabs || [];
+    if (['manage_content', 'manage_courses', 'manage_homework'].some((x) => perms.includes(x)) || ['content', 'courses', 'smart_hw'].some((x) => tabs.includes(x))) return true;
+  }
   return (adminProfile?.allowedTabs || []).includes(tab);
 };
 

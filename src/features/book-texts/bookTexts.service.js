@@ -1,0 +1,126 @@
+// نصوص الكتاب (QR): كل نص له صفحة لوحده على /nus/<id>، والطالب بيدخلها بحسابه.
+import {
+  collection, deleteDoc, doc, getCountFromServer, getDoc, getDocs, increment, query, serverTimestamp, setDoc, where, writeBatch,
+} from 'firebase/firestore';
+import { db } from '../../services/firebase';
+
+export const BOOK_TEXTS = 'book_texts';
+export const BOOK_TEXT_VIEWS = 'book_text_views';
+export const BOOK_TEXT_PATH = '/nus/';
+
+/** «/nus/nus5-1» → «nus5-1» (or null when the page is something else). */
+export function bookTextIdFromPath(pathname = '') {
+  const m = /^\/nus\/([A-Za-z0-9_-]{1,60})\/?$/.exec(String(pathname || ''));
+  return m ? m[1] : null;
+}
+
+export const bookTextLink = (id, origin = (typeof window !== 'undefined' ? window.location.origin : '')) => `${origin}${BOOK_TEXT_PATH}${id}`;
+
+/** File id from any Google Drive link (…/file/d/ID/view, open?id=ID, uc?id=ID). */
+export function driveIdFrom(url = '') {
+  const s = String(url || '');
+  return (/\/d\/([A-Za-z0-9_-]{10,})/.exec(s) || /[?&]id=([A-Za-z0-9_-]{10,})/.exec(s) || [])[1] || '';
+}
+export const driveDownloadUrl = (url) => { const id = driveIdFrom(url); return id ? `https://drive.google.com/uc?export=download&id=${id}` : ''; };
+
+const byOrder = (a, b) => (a.order ?? 99) - (b.order ?? 99) || String(a.id).localeCompare(String(b.id));
+
+/** The book's own copy of a text (used until the admin imports it, or if Firestore can't be read). */
+export async function getSeedText(id) {
+  const { BOOK_TEXTS_SEED } = await import('./bookTexts.seed.js');
+  const t = BOOK_TEXTS_SEED.find((x) => x.id === id);
+  return t ? { ...t, audioUrl: '', published: true, fromSeed: true } : null;
+}
+
+export async function getBookText(id) {
+  try {
+    const snap = await getDoc(doc(db, BOOK_TEXTS, id));
+    if (snap.exists()) return { id: snap.id, ...snap.data() };
+  } catch (e) {
+    console.warn('book text read failed, using the book copy', e);
+  }
+  return getSeedText(id);
+}
+
+export const deleteBookText = (id) => deleteDoc(doc(db, BOOK_TEXTS, id));
+
+export async function deleteBookTexts(ids) {
+  for (let i = 0; i < ids.length; i += 400) {
+    const batch = writeBatch(db);
+    ids.slice(i, i + 400).forEach((id) => batch.delete(doc(db, BOOK_TEXTS, id)));
+    await batch.commit();
+  }
+}
+
+export async function listBookTexts() {
+  const snap = await getDocs(collection(db, BOOK_TEXTS));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byOrder);
+}
+
+/** Admin: imports the book's texts. Existing audio / edits are kept unless overwrite is true. */
+export async function importBookTexts(seed, { overwrite = false, existing = [] } = {}) {
+  const have = new Map(existing.map((t) => [t.id, t]));
+  const batch = writeBatch(db);
+  let added = 0;
+  seed.forEach((t) => {
+    const old = have.get(t.id);
+    if (old && !overwrite) return;
+    const keep = old ? { audioUrl: old.audioUrl || '', audioPublicId: old.audioPublicId || '', published: old.published !== false } : { audioUrl: '', audioPublicId: '', published: true };
+    batch.set(doc(db, BOOK_TEXTS, t.id), { ...t, ...keep, updatedAt: serverTimestamp(), ...(old ? {} : { createdAt: serverTimestamp() }) }, { merge: true });
+    added += 1;
+  });
+  if (added) await batch.commit();
+  return added;
+}
+
+export const saveBookText = (id, patch) => setDoc(doc(db, BOOK_TEXTS, id), { ...patch, updatedAt: serverTimestamp() }, { merge: true });
+
+/** One doc per student per text: first/last open + how many times. */
+export async function logBookTextView(user, userData, text) {
+  if (!user?.uid || !text?.id) return;
+  const ref = doc(db, BOOK_TEXT_VIEWS, `${text.id}_${user.uid}`);
+  const snap = await getDoc(ref).catch(() => null);
+  await setDoc(ref, {
+    textId: text.id,
+    userId: user.uid,
+    studentName: userData?.name || '',
+    grade: userData?.grade || '',
+    title: text.title || '',
+    unit: text.unit || '',
+    no: text.no || 0,
+    order: text.order ?? 99,
+    count: increment(1),
+    lastOpenedAt: serverTimestamp(),
+    ...(snap?.exists() ? {} : { firstOpenedAt: serverTimestamp() }),
+  }, { merge: true });
+}
+
+export async function markBookTextListened(user, text) {
+  if (!user?.uid || !text?.id) return;
+  await setDoc(doc(db, BOOK_TEXT_VIEWS, `${text.id}_${user.uid}`), { textId: text.id, userId: user.uid, listened: true, listenedAt: serverTimestamp() }, { merge: true });
+}
+
+export async function listMyBookTextViews(uid) {
+  const snap = await getDocs(query(collection(db, BOOK_TEXT_VIEWS), where('userId', '==', uid)));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byOrder);
+}
+
+/** Admin: how many students opened each text. */
+export async function countBookTextViews(ids) {
+  const out = {};
+  await Promise.all(ids.map(async (id) => {
+    try { out[id] = (await getCountFromServer(query(collection(db, BOOK_TEXT_VIEWS), where('textId', '==', id)))).data().count; }
+    catch { out[id] = null; }
+  }));
+  return out;
+}
+
+/** In-app navigation (same as a link, without reloading the platform). */
+export function goPath(path) {
+  if (typeof window === 'undefined') return;
+  window.history.pushState({}, '', path);
+  window.dispatchEvent(new Event('nahhas-route-change'));
+  window.scrollTo(0, 0);
+}
+
+export const toArabicDigits = (n) => String(n ?? '').replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
