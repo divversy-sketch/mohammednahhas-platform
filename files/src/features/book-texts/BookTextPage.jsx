@@ -49,7 +49,7 @@ function AudioBox({ text, user }) {
   if (!text.audioUrl) {
     return (
       <div className="bt-audio"><div className="bt-audio__head"><span className="bt-audio__ic">{PLAY}</span>
-        <div><b>الصوت جاي قريب</b><small>لحد ما يتضاف، اقرا الشرح تحت.</small></div></div></div>
+        <div><b>الصوت جاي قريب</b><small>لحد ما يتضاف، اقرأ الشرح تحت.</small></div></div></div>
     );
   }
   const onPlay = () => {

@@ -1,6 +1,6 @@
 // نصوص الكتاب (QR): كل نص له صفحة لوحده على /nus/<id>، والطالب بيدخلها بحسابه.
 import {
-  collection, doc, getCountFromServer, getDoc, getDocs, increment, query, serverTimestamp, setDoc, where, writeBatch,
+  collection, deleteDoc, doc, getCountFromServer, getDoc, getDocs, increment, query, serverTimestamp, setDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { db } from '../../services/firebase';
 
@@ -25,9 +25,31 @@ export const driveDownloadUrl = (url) => { const id = driveIdFrom(url); return i
 
 const byOrder = (a, b) => (a.order ?? 99) - (b.order ?? 99) || String(a.id).localeCompare(String(b.id));
 
+/** The book's own copy of a text (used until the admin imports it, or if Firestore can't be read). */
+export async function getSeedText(id) {
+  const { BOOK_TEXTS_SEED } = await import('./bookTexts.seed.js');
+  const t = BOOK_TEXTS_SEED.find((x) => x.id === id);
+  return t ? { ...t, audioUrl: '', published: true, fromSeed: true } : null;
+}
+
 export async function getBookText(id) {
-  const snap = await getDoc(doc(db, BOOK_TEXTS, id));
-  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+  try {
+    const snap = await getDoc(doc(db, BOOK_TEXTS, id));
+    if (snap.exists()) return { id: snap.id, ...snap.data() };
+  } catch (e) {
+    console.warn('book text read failed, using the book copy', e);
+  }
+  return getSeedText(id);
+}
+
+export const deleteBookText = (id) => deleteDoc(doc(db, BOOK_TEXTS, id));
+
+export async function deleteBookTexts(ids) {
+  for (let i = 0; i < ids.length; i += 400) {
+    const batch = writeBatch(db);
+    ids.slice(i, i + 400).forEach((id) => batch.delete(doc(db, BOOK_TEXTS, id)));
+    await batch.commit();
+  }
 }
 
 export async function listBookTexts() {

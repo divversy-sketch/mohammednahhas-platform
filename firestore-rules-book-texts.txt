@@ -1,0 +1,19 @@
+// ضيف الجزء ده في Firebase Console ← Firestore Database ← Rules
+// جوه: match /databases/{database}/documents { ... }
+// (مثلًا قبل سطر match /homework_results/{docId}) وبعدين اضغط Publish.
+// الدوال isAdmin و signedIn و ownerAdmin و canManageContent موجودة بالفعل في قواعدك.
+
+    // نصوص الكتاب (QR): كل نص صفحة على /nus/<id>. الطالب لازم يكون داخل بحسابه.
+    match /book_texts/{textId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.get('published', true) != false);
+      allow write: if ownerAdmin() || canManageContent();
+    }
+
+    // سجل فتح الطالب لكل نص: مستند واحد لكل طالب في كل نص ({textId}_{uid}).
+    match /book_text_views/{viewId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create, update: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && viewId == request.resource.data.textId + '_' + request.auth.uid;
+      allow delete: if ownerAdmin() || canManageContent();
+    }

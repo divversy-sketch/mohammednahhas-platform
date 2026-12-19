@@ -103,6 +103,12 @@ export const canAccessAdminTab = (adminProfile, rawTab) => {
   const tab = rawTab === 'exam_live' ? 'exams' : rawTab;
   if (!tab) return false;
   if (isOwnerEmail(adminProfile?.email) || adminProfile?.adminRole === 'owner' || adminProfile?.permissions?.includes('all')) return true;
+  // تاب جديدة: تظهر لأي حد بيدير المحتوى حتى لو صلاحياته متسجلة قبل ما التاب تتضاف
+  if (tab === 'book_texts') {
+    const perms = adminProfile?.permissions || [];
+    const tabs = adminProfile?.allowedTabs || [];
+    if (['manage_content', 'manage_courses', 'manage_homework'].some((x) => perms.includes(x)) || ['content', 'courses', 'smart_hw'].some((x) => tabs.includes(x))) return true;
+  }
   return (adminProfile?.allowedTabs || []).includes(tab);
 };
 
