@@ -329,9 +329,11 @@ service cloud.firestore {
     }
 
     // ===== جديد: نصوص الكتاب (QR) =====
-    // كل نص صفحة على /nus/<id>. الطالب لازم يكون داخل بحسابه.
+    // كل نص صفحة على /nus/<id>، والـid فيه رمز سري مطبوع في QR الكتاب.
+    // الطالب (داخل بحسابه) يقدر يفتح نص واحد برمزه بس، ومايقدرش يجيب قايمة النصوص.
     match /book_texts/{textId} {
-      allow read: if isAdmin() || (signedIn() && resource.data.get('published', true) != false);
+      allow get: if isAdmin() || (signedIn() && resource.data.get('published', true) != false);
+      allow list: if isAdmin();
       allow write: if ownerAdmin() || canManageContent();
     }
 

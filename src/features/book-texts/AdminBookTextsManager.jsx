@@ -5,7 +5,7 @@ import { AlertTriangle, BookOpen, ClipboardList, Download, Edit, Eye, ExternalLi
 import { platformConfirm, platformNotify } from '../../shared/core/platformShared.jsx';
 import { uploadRemoteUrlToCloudinary, uploadToCloudinary } from '../../services/cloudinaryUpload.js';
 import {
-  bookTextLink, countBookTextViews, deleteBookText, deleteBookTexts, driveDownloadUrl, driveIdFrom, importBookTexts, listBookTexts, saveBookText, toArabicDigits as AN,
+  bookTextLink, countBookTextViews, deleteBookText, deleteBookTexts, driveDownloadUrl, driveIdFrom, importBookTexts, legacyTexts, listBookTexts, saveBookText, toArabicDigits as AN,
 } from './bookTexts.service.js';
 
 const FOLDER = 'nahhas-platform/book-texts';
@@ -239,7 +239,15 @@ export default function AdminBookTextsManager() {
 
   const load = useCallback(async () => {
     try {
-      const list = await listBookTexts();
+      let list = await listBookTexts();
+      // the QR links now carry a secret code: move texts saved under the old ids (audio included)
+      const { BOOK_TEXTS_SEED } = await import('./bookTexts.seed.js');
+      const old = legacyTexts(BOOK_TEXTS_SEED, list);
+      if (old.length) {
+        await importBookTexts(old, { existing: list });
+        notify(`اتنقل ${AN(old.length)} نص لروابط QR الجديدة (بالصوت بتاعه).`, 'success');
+        list = await listBookTexts();
+      }
       setTexts(list);
       setLoadError(false);
       countBookTextViews(list.map((t) => t.id)).then(setViews).catch(() => {});
@@ -302,7 +310,7 @@ export default function AdminBookTextsManager() {
   };
 
   const removeText = async (t) => {
-    if (!platformConfirm(`تحذف «${t.title}» من المنصة؟ الـQR بتاعه هيفتح نسخة الكتاب من غير صوت لحد ما تستورده تاني.`)) return;
+    if (!platformConfirm(`تحذف «${t.title}» من المنصة؟ الـQR بتاعه مش هيفتح حاجة لحد ما تستورده تاني.`)) return;
     await deleteBookText(t.id); setTexts((l) => l.filter((x) => x.id !== t.id)); notify('اتحذف النص.', 'success');
   };
   const removeAll = async () => {
@@ -341,7 +349,7 @@ export default function AdminBookTextsManager() {
         <div className="flex flex-col md:flex-row justify-between md:items-center gap-3">
           <div>
             <h2 className="text-2xl font-black text-blue-800 flex items-center gap-2"><QrCode /> نصوص الكتاب QR</h2>
-            <p className="text-sm text-slate-500 mt-1">كل نص له رابط وQR لوحده. الطالب يمسح الكود، يدخل بحسابه، يلاقي النص ده بس: الصوت جوه المنصة، والنص، والشرح بيت بيت. وبيتسجّل عنده في «نصوصي».</p>
+            <p className="text-sm text-slate-500 mt-1">كل نص له رابط وQR لوحده فيه رمز سري. الطالب يمسح الكود، يدخل بحسابه، يلاقي النص ده بس: الصوت جوه المنصة، والنص، والشرح بيت بيت. ومفيش أي مكان في حسابه يفتح منه النصوص غير الكود.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {total === 0

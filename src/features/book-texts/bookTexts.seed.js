@@ -2,7 +2,7 @@
 // الأدمن بيستورد الملف ده مرة واحدة من صفحة «نصوص الكتاب QR».
 export const BOOK_TEXTS_SEED = [
  {
-  "id": "nus5-1",
+  "id": "nus5-1-pbz8nr4q",
   "unitKey": "nus5",
   "unit": "الأدب في العصر العباسي",
   "no": 1,
@@ -35,10 +35,11 @@ export const BOOK_TEXTS_SEED = [
   "driveUrl": "https://drive.google.com/file/d/1KnS9BGQhINKunF-wqC3xRpE7AkwbUR8V/view",
   "bookId": "arkan-t2",
   "bookTitle": "أركان – الترم الثاني",
-  "grade": "1sec"
+  "grade": "1sec",
+  "baseId": "nus5-1"
  },
  {
-  "id": "nus5-2",
+  "id": "nus5-2-5yu8rmy3",
   "unitKey": "nus5",
   "unit": "الأدب في العصر العباسي",
   "no": 2,
@@ -71,10 +72,11 @@ export const BOOK_TEXTS_SEED = [
   "driveUrl": "https://drive.google.com/file/d/1Idn7S6B3Z7iNm_5QLh_g_MsYnoy8t9sb/view",
   "bookId": "arkan-t2",
   "bookTitle": "أركان – الترم الثاني",
-  "grade": "1sec"
+  "grade": "1sec",
+  "baseId": "nus5-2"
  },
  {
-  "id": "nus5-3",
+  "id": "nus5-3-2ztwb9x4",
   "unitKey": "nus5",
   "unit": "الأدب في العصر العباسي",
   "no": 3,
@@ -103,10 +105,11 @@ export const BOOK_TEXTS_SEED = [
   "driveUrl": "https://drive.google.com/file/d/1YWLD1N2-sjN4QqpeZfYklasD-J3Hwh1U/view",
   "bookId": "arkan-t2",
   "bookTitle": "أركان – الترم الثاني",
-  "grade": "1sec"
+  "grade": "1sec",
+  "baseId": "nus5-3"
  },
  {
-  "id": "nus5-4",
+  "id": "nus5-4-avp53bkz",
   "unitKey": "nus5",
   "unit": "الأدب في العصر العباسي",
   "no": 4,
@@ -139,10 +142,11 @@ export const BOOK_TEXTS_SEED = [
   "driveUrl": "https://drive.google.com/file/d/16hQSaDjZye06ZKlUn3Pf0fqfLnxbPYlQ/view",
   "bookId": "arkan-t2",
   "bookTitle": "أركان – الترم الثاني",
-  "grade": "1sec"
+  "grade": "1sec",
+  "baseId": "nus5-4"
  },
  {
-  "id": "nus5-5",
+  "id": "nus5-5-78e5n22w",
   "unitKey": "nus5",
   "unit": "الأدب في العصر العباسي",
   "no": 5,
@@ -179,10 +183,11 @@ export const BOOK_TEXTS_SEED = [
   "driveUrl": "https://drive.google.com/file/d/1q1BD_JhHV02zpfPpf_ZxSzkMVMIPLtbG/view",
   "bookId": "arkan-t2",
   "bookTitle": "أركان – الترم الثاني",
-  "grade": "1sec"
+  "grade": "1sec",
+  "baseId": "nus5-5"
  },
  {
-  "id": "nus8-1",
+  "id": "nus8-1-7emnqme8",
   "unitKey": "nus8",
   "unit": "نهضة الشعر في العصر الحديث",
   "no": 1,
@@ -219,10 +224,11 @@ export const BOOK_TEXTS_SEED = [
   "driveUrl": "https://drive.google.com/file/d/1M3BAeK_dtbIfxpA7W0giF_gvH02y7Ik7/view",
   "bookId": "arkan-t2",
   "bookTitle": "أركان – الترم الثاني",
-  "grade": "1sec"
+  "grade": "1sec",
+  "baseId": "nus8-1"
  },
  {
-  "id": "nus8-2",
+  "id": "nus8-2-bmdny3dj",
   "unitKey": "nus8",
   "unit": "نهضة الشعر في العصر الحديث",
   "no": 2,
@@ -255,10 +261,11 @@ export const BOOK_TEXTS_SEED = [
   "driveUrl": "https://drive.google.com/file/d/19mauRvYDIQbF1Ads6cKlJPrRp_yugPG1/view",
   "bookId": "arkan-t2",
   "bookTitle": "أركان – الترم الثاني",
-  "grade": "1sec"
+  "grade": "1sec",
+  "baseId": "nus8-2"
  },
  {
-  "id": "nus8-3",
+  "id": "nus8-3-dq2rhg6q",
   "unitKey": "nus8",
   "unit": "نهضة الشعر في العصر الحديث",
   "no": 3,
@@ -295,10 +302,11 @@ export const BOOK_TEXTS_SEED = [
   "driveUrl": "https://drive.google.com/file/d/13w7G82Yk341YBpL76x25dATrld9gDEER/view",
   "bookId": "arkan-t2",
   "bookTitle": "أركان – الترم الثاني",
-  "grade": "1sec"
+  "grade": "1sec",
+  "baseId": "nus8-3"
  },
  {
-  "id": "nus8-4",
+  "id": "nus8-4-huvxfsgr",
   "unitKey": "nus8",
   "unit": "نهضة الشعر في العصر الحديث",
   "no": 4,
@@ -331,10 +339,11 @@ export const BOOK_TEXTS_SEED = [
   "driveUrl": "https://drive.google.com/file/d/12EF9E3CEwdAm6g56vy6U2M7H1-5dhNJ0/view",
   "bookId": "arkan-t2",
   "bookTitle": "أركان – الترم الثاني",
-  "grade": "1sec"
+  "grade": "1sec",
+  "baseId": "nus8-4"
  },
  {
-  "id": "nus8-5",
+  "id": "nus8-5-m9y8uwak",
   "unitKey": "nus8",
   "unit": "نهضة الشعر في العصر الحديث",
   "no": 5,
@@ -371,10 +380,11 @@ export const BOOK_TEXTS_SEED = [
   "driveUrl": "https://drive.google.com/file/d/135UvcBqwOvHGhVLug8EOWhJ9O8yvBbLz/view",
   "bookId": "arkan-t2",
   "bookTitle": "أركان – الترم الثاني",
-  "grade": "1sec"
+  "grade": "1sec",
+  "baseId": "nus8-5"
  },
  {
-  "id": "nus6-1",
+  "id": "nus6-1-yambypzh",
   "unitKey": "nus6",
   "unit": "الأدب المعاصر",
   "no": 1,
@@ -403,10 +413,11 @@ export const BOOK_TEXTS_SEED = [
   "driveUrl": "https://drive.google.com/file/d/1hqIaiA8MUHijA6lQaL6yQi65Uxb5Ti2g/view",
   "bookId": "arkan-t2",
   "bookTitle": "أركان – الترم الثاني",
-  "grade": "1sec"
+  "grade": "1sec",
+  "baseId": "nus6-1"
  },
  {
-  "id": "nus6-2",
+  "id": "nus6-2-dbtvxe4j",
   "unitKey": "nus6",
   "unit": "الأدب المعاصر",
   "no": 2,
@@ -431,10 +442,11 @@ export const BOOK_TEXTS_SEED = [
   "driveUrl": "https://drive.google.com/file/d/1BUZT_Peioe6CsvTPHWeslNQq0eA4joUO/view",
   "bookId": "arkan-t2",
   "bookTitle": "أركان – الترم الثاني",
-  "grade": "1sec"
+  "grade": "1sec",
+  "baseId": "nus6-2"
  },
  {
-  "id": "nus6-3",
+  "id": "nus6-3-25gtg836",
   "unitKey": "nus6",
   "unit": "الأدب المعاصر",
   "no": 3,
@@ -463,10 +475,11 @@ export const BOOK_TEXTS_SEED = [
   "driveUrl": "https://drive.google.com/file/d/1rlnuZukc9-pERbHLTxEQI0JhF_4vnm06/view",
   "bookId": "arkan-t2",
   "bookTitle": "أركان – الترم الثاني",
-  "grade": "1sec"
+  "grade": "1sec",
+  "baseId": "nus6-3"
  },
  {
-  "id": "nus6-4",
+  "id": "nus6-4-9ucba3xt",
   "unitKey": "nus6",
   "unit": "الأدب المعاصر",
   "no": 4,
@@ -503,10 +516,11 @@ export const BOOK_TEXTS_SEED = [
   "driveUrl": "https://drive.google.com/file/d/1Jj9Bc2CvFGPBuzqLr_1DPqZOqwRvBJSn/view",
   "bookId": "arkan-t2",
   "bookTitle": "أركان – الترم الثاني",
-  "grade": "1sec"
+  "grade": "1sec",
+  "baseId": "nus6-4"
  },
  {
-  "id": "nus6-5",
+  "id": "nus6-5-rj7f5vvk",
   "unitKey": "nus6",
   "unit": "الأدب المعاصر",
   "no": 5,
@@ -543,10 +557,11 @@ export const BOOK_TEXTS_SEED = [
   "driveUrl": "https://drive.google.com/file/d/13hrmutD5L-DyUMvTA-QFlxbw4P06vkX2/view",
   "bookId": "arkan-t2",
   "bookTitle": "أركان – الترم الثاني",
-  "grade": "1sec"
+  "grade": "1sec",
+  "baseId": "nus6-5"
  },
  {
-  "id": "nus6-6",
+  "id": "nus6-6-75zgn7e9",
   "unitKey": "nus6",
   "unit": "الأدب المعاصر",
   "no": 6,
@@ -579,6 +594,7 @@ export const BOOK_TEXTS_SEED = [
   "driveUrl": "https://drive.google.com/file/d/1XUdeGC930fKWtNBcQL01rNRGH7na0tVR/view",
   "bookId": "arkan-t2",
   "bookTitle": "أركان – الترم الثاني",
-  "grade": "1sec"
+  "grade": "1sec",
+  "baseId": "nus6-6"
  }
 ];

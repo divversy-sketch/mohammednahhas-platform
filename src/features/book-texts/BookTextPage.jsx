@@ -119,7 +119,7 @@ export default function BookTextPage({ textId, user, userData }) {
     return (
       <Shell userData={userData}><main className="bt-wrap"><div className="bt-msg">
         <h1>النص ده لسه مش متاح</h1>
-        <p>ممكن يكون الكود مش واضح، أو المستر لسه ما نزّلش النص ده على المنصة. جرّب تاني بعد شوية.</p>
+        <p>النصوص بتفتح بمسح الكود اللي جنب النص في الكتاب بس. امسح الكود تاني بالموبايل، ولو برضه ما فتحش يبقى المستر لسه ما نزّلش النص ده.</p>
         <button type="button" className="bt-btn" onClick={() => goPath('/')}>ارجع للمنصة</button>
       </div></main></Shell>
     );
@@ -143,7 +143,7 @@ export default function BookTextPage({ textId, user, userData }) {
         </>}
         {t.sum && <div className="bt-sum"><h2>الخلاصة</h2><p><Marked text={t.sum} /></p></div>}
       </main>
-      <footer className="bt-foot">{t.bookTitle || 'أركان – الترم الثاني'} · النص ده بيتسجّل في «نصوصي» في حسابك</footer>
+      <footer className="bt-foot">{t.bookTitle || 'أركان – الترم الثاني'} · ترجع للنص ده في أي وقت بمسح الكود اللي في الكتاب</footer>
     </Shell>
   );
 }
