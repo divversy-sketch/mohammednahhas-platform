@@ -25,21 +25,15 @@ export const driveDownloadUrl = (url) => { const id = driveIdFrom(url); return i
 
 const byOrder = (a, b) => (a.order ?? 99) - (b.order ?? 99) || String(a.id).localeCompare(String(b.id));
 
-/** The book's own copy of a text (used until the admin imports it, or if Firestore can't be read). */
-export async function getSeedText(id) {
-  const { BOOK_TEXTS_SEED } = await import('./bookTexts.seed.js');
-  const t = BOOK_TEXTS_SEED.find((x) => x.id === id);
-  return t ? { ...t, audioUrl: '', published: true, fromSeed: true } : null;
-}
-
+/** One text, by its full id (the id includes the secret code printed in the book's QR). */
 export async function getBookText(id) {
   try {
     const snap = await getDoc(doc(db, BOOK_TEXTS, id));
     if (snap.exists()) return { id: snap.id, ...snap.data() };
   } catch (e) {
-    console.warn('book text read failed, using the book copy', e);
+    console.warn('book text read failed', e);
   }
-  return getSeedText(id);
+  return null;
 }
 
 export const deleteBookText = (id) => deleteDoc(doc(db, BOOK_TEXTS, id));
@@ -57,21 +51,39 @@ export async function listBookTexts() {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byOrder);
 }
 
-/** Admin: imports the book's texts. Existing audio / edits are kept unless overwrite is true. */
+/**
+ * Admin: imports the book's texts. Existing audio / edits are kept unless overwrite is true.
+ * A text saved under its old id (e.g. «nus5-1», before the QR got a secret code) is moved to its new id
+ * with its audio, and the old one is deleted, so the old guessable link stops working.
+ */
 export async function importBookTexts(seed, { overwrite = false, existing = [] } = {}) {
   const have = new Map(existing.map((t) => [t.id, t]));
   const batch = writeBatch(db);
   let added = 0;
   seed.forEach((t) => {
-    const old = have.get(t.id);
-    if (old && !overwrite) return;
-    const keep = old ? { audioUrl: old.audioUrl || '', audioPublicId: old.audioPublicId || '', published: old.published !== false } : { audioUrl: '', audioPublicId: '', published: true };
-    batch.set(doc(db, BOOK_TEXTS, t.id), { ...t, ...keep, updatedAt: serverTimestamp(), ...(old ? {} : { createdAt: serverTimestamp() }) }, { merge: true });
+    const legacy = t.baseId && t.baseId !== t.id ? have.get(t.baseId) : null;
+    const old = have.get(t.id) || legacy;
+    if (old && !legacy && !overwrite) return;
+    const keep = old ? {
+      audioUrl: old.audioUrl || '', audioPublicId: old.audioPublicId || '', audioBytes: old.audioBytes || 0,
+      published: old.published !== false, driveUrl: old.driveUrl || t.driveUrl || '',
+    } : { audioUrl: '', audioPublicId: '', published: true };
+    const content = legacy && !overwrite
+      ? { title: legacy.title || t.title, intro: legacy.intro ?? t.intro, items: legacy.items || t.items, sum: legacy.sum ?? t.sum }
+      : {};
+    batch.set(doc(db, BOOK_TEXTS, t.id), { ...t, ...content, ...keep, updatedAt: serverTimestamp(), ...(have.get(t.id) ? {} : { createdAt: serverTimestamp() }) }, { merge: true });
+    if (legacy) batch.delete(doc(db, BOOK_TEXTS, t.baseId));
     added += 1;
   });
   if (added) await batch.commit();
   return added;
 }
+
+/** Texts still saved under an old guessable id. */
+export const legacyTexts = (seed, existing) => {
+  const ids = new Set(existing.map((t) => t.id));
+  return seed.filter((t) => t.baseId && t.baseId !== t.id && ids.has(t.baseId));
+};
 
 export const saveBookText = (id, patch) => setDoc(doc(db, BOOK_TEXTS, id), { ...patch, updatedAt: serverTimestamp() }, { merge: true });
 
@@ -98,11 +110,6 @@ export async function logBookTextView(user, userData, text) {
 export async function markBookTextListened(user, text) {
   if (!user?.uid || !text?.id) return;
   await setDoc(doc(db, BOOK_TEXT_VIEWS, `${text.id}_${user.uid}`), { textId: text.id, userId: user.uid, listened: true, listenedAt: serverTimestamp() }, { merge: true });
-}
-
-export async function listMyBookTextViews(uid) {
-  const snap = await getDocs(query(collection(db, BOOK_TEXT_VIEWS), where('userId', '==', uid)));
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byOrder);
 }
 
 /** Admin: how many students opened each text. */
