@@ -3,6 +3,10 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { auth, db } from '../../services/firebase';
 import { getInitialRouteMode, isActiveAdminSnapshot, navigatePlatform } from '../../shared/core/debugTools.jsx';
+import { bookTextIdFromPath } from '../../features/book-texts/bookTexts.service.js';
+
+// صفحة نص من الكتاب (/nus/<id>): بعد تسجيل الدخول الطالب يفضل على النص نفسه، ومايتحوّلش للوحة.
+const onBookTextPage = () => typeof window !== 'undefined' && Boolean(bookTextIdFromPath(window.location.pathname));
 
 const buildFallbackStudentProfile = (firebaseUser) => ({
   name: firebaseUser?.displayName || firebaseUser?.email?.split('@')?.[0] || 'طالب',
@@ -65,6 +69,13 @@ export const useStudentSession = () => {
       try {
         const adminSnap = await getDoc(doc(db, 'admins', currentUser.uid));
         if (isActiveAdminSnapshot(adminSnap)) {
+          if (onBookTextPage()) {
+            // الأدمن اللي بيجرب كود QR يشوف النص زي الطالب
+            const a = adminSnap.data() || {};
+            setUserData({ ...buildFallbackStudentProfile(currentUser), name: a.name || currentUser.displayName || 'الأدمن', role: 'admin', status: 'active', isAdmin: true });
+            setLoading(false);
+            return;
+          }
           navigatePlatform('/admin');
           return;
         }
@@ -72,7 +83,7 @@ export const useStudentSession = () => {
         console.warn('admin access check skipped:', adminError?.message);
       }
 
-      if (getInitialRouteMode() === 'public') {
+      if (getInitialRouteMode() === 'public' && !onBookTextPage()) {
         navigatePlatform('/student');
       }
 
