@@ -276,6 +276,23 @@ export default function AdminBookTextsManager() {
     load();
   };
 
+  // نصوص «أركان ٢٠٢٧» لتالتة ثانوي: الـ ids مطبوعة في QR الكتاب
+  const [missing3, setMissing3] = useState(0);
+  useEffect(() => {
+    if (!texts) return;
+    import('./bookTexts.seed3sec.js').then(({ BOOK_TEXTS_SEED_3SEC }) => {
+      const ids = new Set(texts.map((t) => t.id));
+      setMissing3(BOOK_TEXTS_SEED_3SEC.filter((t) => !ids.has(t.id)).length);
+    }).catch(() => {});
+  }, [texts]);
+  const runImport3 = async () => {
+    const { BOOK_TEXTS_SEED_3SEC } = await import('./bookTexts.seed3sec.js');
+    const n = await importBookTexts(BOOK_TEXTS_SEED_3SEC, { existing: texts || [] });
+    if (n) setGrade('3sec');
+    notify(n ? `اتضاف/اتحدّث ${AN(n)} نص.` : 'كل النصوص موجودة بالفعل.', 'success');
+    load();
+  };
+
   const withBusy = async (id, fn) => {
     setBusy((b) => ({ ...b, [id]: true }));
     setProgress((p) => ({ ...p, [id]: 0 }));
@@ -405,6 +422,7 @@ export default function AdminBookTextsManager() {
                   <button type="button" onClick={() => runImport(false)} className="bg-slate-100 px-4 py-3 rounded-2xl font-black text-sm">ضيف النصوص الناقصة</button>
                   <button type="button" onClick={() => runImport(true)} className="bg-slate-100 px-4 py-3 rounded-2xl font-black text-sm">رجّع الشرح زي الكتاب</button>
                 </>}
+            {missing3 > 0 && <button type="button" onClick={runImport3} className="bg-violet-700 text-white px-4 py-3 rounded-2xl font-black flex items-center gap-2"><GraduationCap size={18} /> استورد نصوص «أركان ٢٠٢٧» لتالتة ثانوي ({AN(missing3)} نص)</button>}
             <NewText texts={texts || []} grade={grade} onCreated={load} />
           </div>
         </div>
