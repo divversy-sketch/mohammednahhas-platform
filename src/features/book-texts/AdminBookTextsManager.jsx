@@ -10,6 +10,7 @@ import {
 } from './bookTexts.service.js';
 import { downloadQr, downloadQrZip, qrUrl } from './bookTexts.qr.js';
 import BulkAddTexts from './AdminBookTextsBulkAdd.jsx';
+import AdminBookAnswers from '../book-answers/AdminBookAnswers.jsx';
 
 const FOLDER = 'nahhas-platform/book-texts';
 const notify = (m, t = 'info') => platformNotify(m, t);
@@ -475,6 +476,8 @@ export default function AdminBookTextsManager() {
           ))}
         </section>
       ))}
+
+      <AdminBookAnswers />
 
       {editing && <Editor text={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
     </div>

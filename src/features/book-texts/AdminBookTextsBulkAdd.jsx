@@ -60,7 +60,7 @@ export default function BulkAddTexts({ defaultGrade = '1sec', nextOrder = 10, on
     try {
       for (let i = 0; i < texts.length; i += 1) {
         const t = texts[i];
-        const id = newBookTextId(grade);
+        const id = t.id || newBookTextId(grade);
         setRunning(`بيضيف ${AN(i + 1)} من ${AN(texts.length)}: ${t.title}`);
         const doc = {
           ...t, grade, bookTitle: book.trim(), order: nextOrder + i * 10,

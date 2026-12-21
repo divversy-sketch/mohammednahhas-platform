@@ -15,6 +15,10 @@ import { loadNativePlugins } from './v2/device/native.js';
 import { startPrefs } from './v2/prefs.js';
 import { registerPWAUpdate } from './pwaUpdate.js';
 import { installGlobalErrorLogger } from './services/monitoring/errorLogger.js';
+import { captureAnswerTicket } from './features/book-answers/bookAnswers.ticket.js';
+
+// كود QR الإجابات: التذكرة اللي مرة واحدة تتشال من الرابط فورًا (ريفريش أو رجوع أو لينك متبعت ما يفتحش الإجابات).
+captureAnswerTicket();
 
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
