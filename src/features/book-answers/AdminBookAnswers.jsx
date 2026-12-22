@@ -45,7 +45,7 @@ export default function AdminBookAnswers() {
     if (!pages.length || problems.length) return;
     setBusy('بيحفظ الإجابات…');
     try {
-      await saveBookAnswers(pages);
+      await saveBookAnswers(pages, (d, t) => setBusy(`بيحفظ الإجابات… ${AN(d)} من ${AN(t)} صفحة`));
       notify(`اتحفظت إجابات ${AN(pages.length)} صفحة.`, 'success');
       setRaw('');
       load();
@@ -82,7 +82,17 @@ export default function AdminBookAnswers() {
       <details className="bg-white rounded-2xl p-4 border">
         <summary className="font-bold cursor-pointer flex items-center gap-2"><Upload size={16} /> ضيف أو حدّث إجابات (ملف JSON)</summary>
         <div className="space-y-3 mt-3">
-          <input type="file" accept=".json,application/json" aria-label="ملف الإجابات" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setRaw(await f.text()); }} />
+          <input type="file" multiple accept=".json,application/json" aria-label="ملفات الإجابات (ممكن تختار أكتر من ملف)" onChange={async (e) => {
+            const files = [...(e.target.files || [])];
+            if (!files.length) return;
+            const all = [];
+            for (const f of files) {
+              try { const j = JSON.parse(await f.text()); all.push(...(Array.isArray(j) ? j : (j.answers || j.pages || []))); }
+              catch { setError(`الملف «${f.name}» فيه غلطة.`); return; }
+            }
+            setRaw(JSON.stringify(all));
+          }} />
+          <p className="text-xs text-slate-500">تقدر تختار ملفات كل الأبواب مرة واحدة. الصفحة اللي ليها نفس الكود بتتحدّث، والكود المطبوع في الكتاب مش بيتغيّر.</p>
           <textarea className="border rounded-xl w-full p-3 font-mono text-xs" rows={6} dir="ltr" placeholder='[{"id":"ans-p1-…","title":"…","part":"الجزء الأول","unit":"النحو","page":"50","items":[{"n":1,"q":"…","a":"…","why":"…","not":"…"}]}]' value={raw} onChange={(e) => setRaw(e.target.value)} aria-label="الصق ملف الإجابات" />
           {pages.length > 0 && <p className="font-bold text-teal-700">{AN(pages.length)} صفحة · {AN(pages.reduce((s, p) => s + p.items.length, 0))} سؤال</p>}
           {problems.map((p) => <p key={p} className="text-amber-700 text-sm">{p}</p>)}

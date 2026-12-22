@@ -1,9 +1,10 @@
-// نصوص كتاب «أركان ٢٠٢٧ – الجزء الثاني» لتالتة ثانوي (٧٦ نص): النص + الشرح المبسّط بيت بيت.
+// نصوص كتاب «أركان ٢٠٢٧ – الجزء الثاني» لتالتة ثانوي (٧٦ نص): الشعر: النص + الشرح بيت بيت + الصوت. النثر (kind: prose): شرح القطعة وتلخيصها بس، من غير صوت.
 // الـ id ثابت لأنه مطبوع في QR جنب كل نص في الكتاب، فمتغيّروش.
 // الأدمن بيستورده مرة واحدة من صفحة «نصوص الكتاب QR».
 export const BOOK_TEXTS_SEED_3SEC = [
  {
   "id": "3sec-cs6vt58ar6",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالإحياء",
   "unit": "النصوص – مدرسة الإحياء والبعث وجيل التطوير",
   "no": 1,
@@ -44,6 +45,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-ny7xhqz4k6",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالإحياء",
   "unit": "النصوص – مدرسة الإحياء والبعث وجيل التطوير",
   "no": 2,
@@ -92,6 +94,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-38jzv6wshb",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالإحياء",
   "unit": "النصوص – مدرسة الإحياء والبعث وجيل التطوير",
   "no": 3,
@@ -140,6 +143,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-aqcm5aeuhd",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالإحياء",
   "unit": "النصوص – مدرسة الإحياء والبعث وجيل التطوير",
   "no": 4,
@@ -184,6 +188,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-wecv6wprcv",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالإحياء",
   "unit": "النصوص – مدرسة الإحياء والبعث وجيل التطوير",
   "no": 5,
@@ -228,6 +233,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-sxkeeh6vbn",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالإحياء",
   "unit": "النصوص – مدرسة الإحياء والبعث وجيل التطوير",
   "no": 6,
@@ -272,6 +278,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-btq5jx4he2",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالإحياء",
   "unit": "النصوص – مدرسة الإحياء والبعث وجيل التطوير",
   "no": 7,
@@ -316,6 +323,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-dsyttxw78w",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالإحياء",
   "unit": "النصوص – مدرسة الإحياء والبعث وجيل التطوير",
   "no": 8,
@@ -360,6 +368,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-fb3udc3zea",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالإحياء",
   "unit": "النصوص – مدرسة الإحياء والبعث وجيل التطوير",
   "no": 9,
@@ -408,6 +417,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-zwkcgshz77",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالإحياء",
   "unit": "النصوص – مدرسة الإحياء والبعث وجيل التطوير",
   "no": 10,
@@ -452,6 +462,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-7kfyj7v3rc",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالإحياء",
   "unit": "النصوص – مدرسة الإحياء والبعث وجيل التطوير",
   "no": 11,
@@ -500,6 +511,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-admfeuhbzt",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالإحياء",
   "unit": "النصوص – مدرسة الإحياء والبعث وجيل التطوير",
   "no": 12,
@@ -544,6 +556,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-tzewtq43sm",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالإحياء",
   "unit": "النصوص – مدرسة الإحياء والبعث وجيل التطوير",
   "no": 13,
@@ -588,6 +601,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-qbruzaaph4",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالإحياء",
   "unit": "النصوص – مدرسة الإحياء والبعث وجيل التطوير",
   "no": 14,
@@ -632,6 +646,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-gz928qacuh",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالإحياء",
   "unit": "النصوص – مدرسة الإحياء والبعث وجيل التطوير",
   "no": 15,
@@ -680,6 +695,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-u2jwmvw8rx",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالإحياء",
   "unit": "النصوص – مدرسة الإحياء والبعث وجيل التطوير",
   "no": 16,
@@ -728,6 +744,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-yey9hf6snq",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالإحياء",
   "unit": "النصوص – مدرسة الإحياء والبعث وجيل التطوير",
   "no": 17,
@@ -772,6 +789,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-v4t6hjsqzc",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالإحياء",
   "unit": "النصوص – مدرسة الإحياء والبعث وجيل التطوير",
   "no": 18,
@@ -816,6 +834,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-tdndznq2nu",
+  "kind": "poem",
   "unitKey": "ark27-الاتجاهالوجد",
   "unit": "النصوص – الاتجاه الوجدانى",
   "no": 1,
@@ -864,6 +883,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-bazymvyu6j",
+  "kind": "poem",
   "unitKey": "ark27-الاتجاهالوجد",
   "unit": "النصوص – الاتجاه الوجدانى",
   "no": 2,
@@ -888,6 +908,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-tyxfery25y",
+  "kind": "poem",
   "unitKey": "ark27-الاتجاهالوجد",
   "unit": "النصوص – الاتجاه الوجدانى",
   "no": 3,
@@ -908,6 +929,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-jb47ztwsfs",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالديوان",
   "unit": "النصوص – مدرسة الديوان",
   "no": 1,
@@ -960,6 +982,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-mn2g2ct43w",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالديوان",
   "unit": "النصوص – مدرسة الديوان",
   "no": 2,
@@ -984,6 +1007,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-4vupbgjnb2",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةأبولو",
   "unit": "النصوص – مدرسة أبولو",
   "no": 1,
@@ -1028,6 +1052,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-c35qaj7g9y",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةأبولو",
   "unit": "النصوص – مدرسة أبولو",
   "no": 2,
@@ -1064,6 +1089,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-dqu6m6qbm3",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةأبولو",
   "unit": "النصوص – مدرسة أبولو",
   "no": 3,
@@ -1104,6 +1130,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-phr5pm5wfp",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةأبولو",
   "unit": "النصوص – مدرسة أبولو",
   "no": 4,
@@ -1148,6 +1175,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-wcvddcmtem",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةأبولو",
   "unit": "النصوص – مدرسة أبولو",
   "no": 5,
@@ -1192,6 +1220,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-d45zzvzg4k",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةأبولو",
   "unit": "النصوص – مدرسة أبولو",
   "no": 6,
@@ -1232,6 +1261,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-htgnu3mq55",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةأبولو",
   "unit": "النصوص – مدرسة أبولو",
   "no": 7,
@@ -1280,6 +1310,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-3nv4w7smfj",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةأبولو",
   "unit": "النصوص – مدرسة أبولو",
   "no": 8,
@@ -1320,6 +1351,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-h3wwtpekcp",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةأبولو",
   "unit": "النصوص – مدرسة أبولو",
   "no": 9,
@@ -1368,6 +1400,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-36yp7vtxuz",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةأبولو",
   "unit": "النصوص – مدرسة أبولو",
   "no": 10,
@@ -1412,6 +1445,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-42ck3kya7r",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةأبولو",
   "unit": "النصوص – مدرسة أبولو",
   "no": 11,
@@ -1432,6 +1466,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-yez9dgbuww",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالمهاجر",
   "unit": "النصوص – مدرسة المهاجر",
   "no": 1,
@@ -1480,6 +1515,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-rqw6xdc4tz",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالمهاجر",
   "unit": "النصوص – مدرسة المهاجر",
   "no": 2,
@@ -1524,6 +1560,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-b3k9y5r7gu",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالمهاجر",
   "unit": "النصوص – مدرسة المهاجر",
   "no": 3,
@@ -1568,6 +1605,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-jj464u57h6",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالمهاجر",
   "unit": "النصوص – مدرسة المهاجر",
   "no": 4,
@@ -1612,6 +1650,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-kqx5k3nstp",
+  "kind": "poem",
   "unitKey": "ark27-مدرسةالمهاجر",
   "unit": "النصوص – مدرسة المهاجر",
   "no": 5,
@@ -1636,6 +1675,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-f65hyb2cs2",
+  "kind": "poem",
   "unitKey": "ark27-المدرسةالواق",
   "unit": "النصوص – المدرسة الواقعية",
   "no": 1,
@@ -1684,6 +1724,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-ucuz6ytqwu",
+  "kind": "poem",
   "unitKey": "ark27-المدرسةالواق",
   "unit": "النصوص – المدرسة الواقعية",
   "no": 2,
@@ -1728,6 +1769,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-8rd3amtgr2",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 1,
@@ -1764,6 +1806,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-rt5ped5srx",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 2,
@@ -1800,6 +1843,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-xtx7qsa3uu",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 3,
@@ -1832,6 +1876,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-6jfx4tz6ag",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 4,
@@ -1860,6 +1905,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-hpr3rzwbf7",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 5,
@@ -1892,6 +1938,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-f8d9wn334g",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 6,
@@ -1928,6 +1975,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-8r4rns8hew",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 7,
@@ -1960,6 +2008,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-yxswp56dkd",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 8,
@@ -1984,6 +2033,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-4jeas3rm29",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 9,
@@ -2016,6 +2066,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-4vm8a9kakg",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 10,
@@ -2044,6 +2095,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-kj4jtp3qjw",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 11,
@@ -2072,6 +2124,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-spehk3jsaw",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 12,
@@ -2104,6 +2157,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-kagtz46pte",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 13,
@@ -2136,6 +2190,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-p8766vnsun",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 14,
@@ -2164,6 +2219,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-2bpp4wpqks",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 15,
@@ -2196,6 +2252,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-raygwjvh33",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 16,
@@ -2220,6 +2277,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-f7hkfmhmbp",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 17,
@@ -2252,6 +2310,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-b9y8nhec74",
+  "kind": "poem",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 18,
@@ -2272,6 +2331,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-ccnsemka8j",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 19,
@@ -2304,6 +2364,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-gth2b8zmxt",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 20,
@@ -2340,6 +2401,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-wq4ex69q9q",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 21,
@@ -2376,6 +2438,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-yssdc6xzaj",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 22,
@@ -2412,6 +2475,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-pa28kepqa3",
+  "kind": "poem",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 23,
@@ -2432,6 +2496,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-vzdax2aqrt",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 24,
@@ -2468,6 +2533,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-f35c7wqrdd",
+  "kind": "poem",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 25,
@@ -2488,6 +2554,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-t9ff6fbpgg",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 26,
@@ -2524,6 +2591,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-yrm8x3fzn2",
+  "kind": "prose",
   "unitKey": "ark27-فنالمقال",
   "unit": "النصوص – فن المقال",
   "no": 27,
@@ -2560,6 +2628,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-qdzzuaz2uv",
+  "kind": "prose",
   "unitKey": "ark27-فنالقصةالقصي",
   "unit": "النصوص – فن القصة القصيرة",
   "no": 1,
@@ -2600,6 +2669,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-dumssruntr",
+  "kind": "prose",
   "unitKey": "ark27-فنالقصةالقصي",
   "unit": "النصوص – فن القصة القصيرة",
   "no": 2,
@@ -2636,6 +2706,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-ha49mqdz5v",
+  "kind": "prose",
   "unitKey": "ark27-فنالقصةالقصي",
   "unit": "النصوص – فن القصة القصيرة",
   "no": 3,
@@ -2676,6 +2747,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-q9ec4r7b3v",
+  "kind": "prose",
   "unitKey": "ark27-فنالقصةالقصي",
   "unit": "النصوص – فن القصة القصيرة",
   "no": 4,
@@ -2716,6 +2788,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-fgygyg3m62",
+  "kind": "prose",
   "unitKey": "ark27-فنالقصةالقصي",
   "unit": "النصوص – فن القصة القصيرة",
   "no": 5,
@@ -2748,6 +2821,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-cbkzjzk4f3",
+  "kind": "prose",
   "unitKey": "ark27-فنالقصةالقصي",
   "unit": "النصوص – فن القصة القصيرة",
   "no": 6,
@@ -2780,6 +2854,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-ss8udptnug",
+  "kind": "prose",
   "unitKey": "ark27-فنالقصةالقصي",
   "unit": "النصوص – فن القصة القصيرة",
   "no": 7,
@@ -2812,6 +2887,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
  },
  {
   "id": "3sec-7yq4svjvtb",
+  "kind": "prose",
   "unitKey": "ark27-فنالقصةالقصي",
   "unit": "النصوص – فن القصة القصيرة",
   "no": 8,

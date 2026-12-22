@@ -33,7 +33,7 @@ function Badge({ ok, yes, no }) {
 
 function Editor({ text, onClose, onSaved }) {
   const [d, setD] = useState(() => ({
-    title: text.title || '', unit: text.unit || '', no: text.no || 1, order: text.order ?? 99, intro: text.intro || '', sum: text.sum || '', grade: text.grade || 'all', bookTitle: text.bookTitle || '',
+    title: text.title || '', unit: text.unit || '', no: text.no || 1, order: text.order ?? 99, intro: text.intro || '', sum: text.sum || '', grade: text.grade || 'all', bookTitle: text.bookTitle || '', kind: text.kind || 'poem',
     items: (text.items || []).map((it) => ({ v: it.v || '', e: it.e || '' })),
   }));
   const [saving, setSaving] = useState(false);
@@ -57,6 +57,7 @@ function Editor({ text, onClose, onSaved }) {
           <label className="md:col-span-2 text-xs font-black text-slate-500">الوحدة<input className="border p-3 rounded-xl w-full text-base text-slate-900" value={d.unit} onChange={(e) => setD({ ...d, unit: e.target.value })} /></label>
           <label className="text-xs font-black text-slate-500">الصف<GradeSelect className="p-3 w-full text-base" value={d.grade} onChange={(grade) => setD({ ...d, grade })} /></label>
           <label className="text-xs font-black text-slate-500">اسم الكتاب<input className="border p-3 rounded-xl w-full text-base text-slate-900" value={d.bookTitle} onChange={(e) => setD({ ...d, bookTitle: e.target.value })} /></label>
+          <label className="md:col-span-4 flex items-center gap-2 text-sm font-bold text-slate-700"><input type="checkbox" checked={d.kind === 'prose'} onChange={(e) => setD({ ...d, kind: e.target.checked ? 'prose' : 'poem' })} /> قطعة نثرية: الطالب يشوف شرح القطعة وتلخيصها بس، من غير صوت</label>
           <label className="md:col-span-4 text-xs font-black text-slate-500">المقدمة «قبل ما نبدأ»<textarea className="border p-3 rounded-xl w-full h-20 text-base text-slate-900" value={d.intro} onChange={(e) => setD({ ...d, intro: e.target.value })} /></label>
         </div>
         <p className="text-xs text-slate-500">البيت: اكتب الشطرين وبينهم ✽ . الكلمة اللي بين «» بتظهر ملوّنة للطالب.</p>
@@ -199,7 +200,7 @@ function TextCard({ t, views, busy, progress, onUpload, onDrive, onDriveUrl, onT
             <GradeSelect className="border-0 bg-transparent text-violet-700 font-bold text-xs p-0" label={`صف ${t.title}`} value={t.grade} onChange={onGrade} />
           </span>
           {t.audioBytes > 0 && <span className="text-xs bg-slate-50 text-slate-500 px-2 py-1 rounded-full font-bold" dir="ltr">{formatBytes(t.audioBytes)}</span>}
-          <Badge ok={Boolean(t.audioUrl)} yes="الصوت على المنصة ✓" no="لسه من غير صوت" />
+          {t.kind === 'prose' ? <Badge ok yes="قطعة نثرية: شرح وتلخيص بس" /> : <Badge ok={Boolean(t.audioUrl)} yes="الصوت على المنصة ✓" no="لسه من غير صوت" />}
           <Badge ok={t.published !== false} yes="ظاهر للطلاب" no="مخفي" />
           <span className="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded-full font-bold">فتحه {views == null ? '…' : AN(views)} طالب</span>
         </div>

@@ -33,7 +33,15 @@ async function call(body) {
 
 export const openBookAnswer = (token) => call({ action: 'open', token }).then((d) => d.answer);
 export const listBookAnswers = () => call({ action: 'list' }).then((d) => d.list || []);
-export const saveBookAnswers = (answers) => call({ action: 'save', answers });
+/** Saves in chunks of ~40 pages so one request never gets near the server's body-size limit. */
+export async function saveBookAnswers(answers, onProgress) {
+  const CHUNK = 40;
+  for (let i = 0; i < answers.length; i += CHUNK) {
+    await call({ action: 'save', answers: answers.slice(i, i + CHUNK) });
+    onProgress?.(Math.min(i + CHUNK, answers.length), answers.length);
+  }
+  return { ok: true, saved: answers.length };
+}
 export const deleteBookAnswers = (ids) => call({ action: 'delete', ids });
 export const publishBookAnswers = (ids, published) => call({ action: 'publish', ids, published });
 
