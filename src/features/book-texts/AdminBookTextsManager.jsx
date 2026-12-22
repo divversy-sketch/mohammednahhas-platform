@@ -279,11 +279,17 @@ export default function AdminBookTextsManager() {
 
   // نصوص «أركان ٢٠٢٧» لتالتة ثانوي: الـ ids مطبوعة في QR الكتاب
   const [missing3, setMissing3] = useState(0);
+  const [audio3, setAudio3] = useState([]);
   useEffect(() => {
     if (!texts) return;
     import('./bookTexts.seed3sec.js').then(({ BOOK_TEXTS_SEED_3SEC }) => {
-      const ids = new Set(texts.map((t) => t.id));
-      setMissing3(BOOK_TEXTS_SEED_3SEC.filter((t) => !ids.has(t.id)).length);
+      const byId = new Map(texts.map((t) => [t.id, t]));
+      setMissing3(BOOK_TEXTS_SEED_3SEC.filter((t) => !byId.has(t.id)).length);
+      // قصائد أركان ٢٠٢٧ اللي صوتها على درايف ولسه ما اتنقلش للمنصة
+      setAudio3(BOOK_TEXTS_SEED_3SEC.filter((s) => {
+        const t = byId.get(s.id);
+        return t && s.driveUrl && !t.audioUrl;
+      }).map((s) => ({ ...byId.get(s.id), driveUrl: s.driveUrl })));
     }).catch(() => {});
   }, [texts]);
   const runImport3 = async () => {
@@ -328,6 +334,18 @@ export default function AdminBookTextsManager() {
       return false;
     }
   });
+
+  // يربط صوت كل قصيدة من فولدر درايف بتاعها وينقله للمنصة
+  const linkAudio3 = async () => {
+    let ok = 0;
+    for (let i = 0; i < audio3.length; i += 1) {
+      setBulk(`بينقل ${AN(i + 1)} من ${AN(audio3.length)}: ${audio3[i].title}`);
+      if (await fromDrive({ ...audio3[i], driveUrl: '' }, audio3[i].driveUrl)) ok += 1;
+    }
+    setBulk('');
+    notify(`اتنقل صوت ${AN(ok)} من ${AN(audio3.length)} قصيدة.`, ok === audio3.length ? 'success' : 'warning');
+    load();
+  };
 
   const moveAllFromDrive = async () => {
     const todo = (texts || []).filter((t) => !t.audioUrl && driveIdFrom(t.driveUrl));
@@ -424,6 +442,7 @@ export default function AdminBookTextsManager() {
                   <button type="button" onClick={() => runImport(true)} className="bg-slate-100 px-4 py-3 rounded-2xl font-black text-sm">رجّع الشرح زي الكتاب</button>
                 </>}
             {missing3 > 0 && <button type="button" onClick={runImport3} className="bg-violet-700 text-white px-4 py-3 rounded-2xl font-black flex items-center gap-2"><GraduationCap size={18} /> استورد نصوص «أركان ٢٠٢٧» لتالتة ثانوي ({AN(missing3)} نص)</button>}
+            {audio3.length > 0 && <button type="button" disabled={Boolean(bulk)} onClick={linkAudio3} className="bg-emerald-600 text-white px-4 py-3 rounded-2xl font-black flex items-center gap-2 disabled:opacity-60"><RefreshCw size={18} /> حط صوت قصائد «أركان ٢٠٢٧» ({AN(audio3.length)} قصيدة)</button>}
             <NewText texts={texts || []} grade={grade} onCreated={load} />
           </div>
         </div>

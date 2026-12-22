@@ -38,7 +38,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "مصر ممكن تتظلم وتعيش في ظلام فترة، لكن ولادها لما بيصحوا بيطردوا العدو ويرجّعوا مجدها القديم.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1JxEHxJHg-hMMuYxLmrdKqBIxYqA9zh6r/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -87,7 +87,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "الظلم مهما طال مش هيدوم، والضعيف ربنا بينصره، وولاد مصر دايمًا بيرجّعوا مجدها.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/16XA17O_KDMXDmCOIqQ9CEkinv_MtdEzG/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -136,7 +136,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "في المجتمع الفاسد الحق بيبقى غريب ومظلوم، واللي بيقول الحق بيبقى غريب زيه.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/17mP0y2VmM2Sruh9Ry_QM2Z5IoBRAH4OE/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -181,7 +181,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "حب الوطن بيجمعنا كلنا، والمجد هو اللي بيبقى، ولازم نتعب ونضحي علشان بلدنا ترجع فرحانة.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1MQmjyhDtdeOUeZcPq9bOT8-68hvZqge-/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -226,7 +226,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "الأخلاق والوحدة والعمل هم اللي بيحموا الشعوب، والتاريخ بيفتكر اللي نفع مش اللي ضر.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1uuV2JPQn-LUhRrMTjCSvj6i7uu0MNe73/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -271,7 +271,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "الحرية محتاجة صحيان وتضحية ووحدة وإخلاص، ومعاهم العقل ورأي الحكماء.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1VTyORU3rHAM4Y5s06E6yNdD6_l4DHuG9/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -316,7 +316,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "الشباب هم أمل البلد: بيضحوا بأرواحهم وفلوسهم، وبيرفضوا العجز والوساوس.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/161ZXJwCKm3ZT9Wl4OIa9CUtttEhLZJz4/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -361,7 +361,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "الكرم الحقيقي إنك تساعد المحتاج من غير ما يطلب ومن غير ما تذله.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1JrQ5AV0W22Y9w8IyjPkdrLIJjlyo3EAh/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -410,7 +410,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "المدح بيغرّ، والحب الحقيقي محكوم بالعفاف والاحترام.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/19OMf8tPVaTUFpA_j0o92mnruMRzngiTB/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -455,7 +455,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "الحياة كفاح، والنجاح محتاج تصميم وشجاعة وتفكير قبل الخطوة.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/11iOgKr7rUkWdoBeAersbrFZ4zLXGeorV/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -504,7 +504,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "كل الغزاة طمعوا في مصر، وكلهم مشيوا، ومصر فضلت. الأهرامات شاهدة على كده.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1RYeE6qtIaSucQy7lWYfLc2J4qoRRsBRA/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -549,7 +549,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "مصر تستاهل أحسن حياة، والحق أقوى من السلاح، والدولة بتتبني بالعلم والأخلاق مع بعض.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1ViXcEnswMiccOPlXr3_b6itkGEdq8jHR/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -594,7 +594,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "الخير للي بيشتغل، والمستحيل بيبقى ممكن بالإصرار، وأجدادنا سابولنا درس في الإتقان.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1kKvkVB65WbU91B3wLr1esNu4T8MMBI7K/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -639,7 +639,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "المنفى بعيد عن الجسم بس القلب فضل في الوطن، والحنين أكتر حاجة للأهل والبنات.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1rPuDP_HsTu0a3pIVjQ3kHlcPgi0LjXV0/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -688,7 +688,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "المصريين سلاحهم الحق، صبورين وحكماء، ومصر محمية بربنا ولازم تبص للمستقبل بعزة.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1aEX3gkjkL19VK2l7RRk0FpSHRg6FErNZ/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -737,7 +737,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "الشعر رسالة: هدفه ينصح الناس ويصلّحهم ويهديهم، مش مجرد كلام حلو.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1hCj8tGBsRUoQlKUh2DWwRrXYdvD2Q1DY/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -782,7 +782,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "خلي قلبك شاب، وارضى بالحلو والمر، وراجع نفسك لما حد ينتقدك، وكن سبّاق للخير.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1Rq4qHZNIl4v1mSvaJMqRp-tcP6UBBVO4/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -827,7 +827,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "الشباب بالعزيمة والعلم والأخلاق والكفاح المستمر بيبنوا الأمة.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1a7FClzmKgdpLgKJd9tD0a0MfT5CuH86S/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -876,7 +876,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "الشاعر بيهزر مع الرسامة: هي هترسم شكله، وهو رسمها في عقله وقلبه بشكل أجمل.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1qw8yNT4kIaJkHUtWDiBNdY9aIJPEjE0O/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -901,7 +901,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "الشاعر بيخبّي جروحه عن الناس ويرتاح في وحدته بعيد عن الوشاية والنميمة.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1yjbtUVaRMJphRqspyI86w9iDyOQYLLOM/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -922,7 +922,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "الحب الحقيقي بيملى القلب لدرجة إنه ما يطمعش في حاجة تانية.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1Jakf2P6wcjWJV8ByPHsu-OfFMIXDawOg/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -975,7 +975,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "الجري ورا الوهم والأحلام المستحيلة ممكن يضيّع الإنسان.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1gzL027_4OIQu_Nq7iSvEiTpLhvPU1Ejk/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -1000,7 +1000,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "الحياة طريق بتعدّي فيه الأجيال ورا بعض، جيل ييجي وجيل يمشي.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1JxTwjq4fasxNMlIL0XkpL39gjjXkYT-q/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -1045,7 +1045,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "مصر أم عظيمة، وولادها كلهم فداها، ومجدها فوق النجوم.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1P10au-zEwb9CgdoAKi6LF0aqDLQ7Hzin/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -1082,7 +1082,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "القناة رمز للنضال، والشعب الحر انتصر على الغزاة وبيبني العدل وربنا معاه.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/16BBrHbv-7nKMad83H0YOZ25vkPzD2iQq/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -1123,7 +1123,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "الشاعر عايش لوطنه وأهله: يفرح لفرحهم ويضحي في همّهم.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1PBXZ5S-9bGvVrxEcVZOoDLJz9TPWrNSS/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -1168,7 +1168,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "الشهدا والأحرار هم نور الشعوب وطريقها، وكرامة الأوطان بتغني بأسمائهم.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1Nwg63zfQ8UkYx_n9qjJ5gJO0HdIoTrGV/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -1213,7 +1213,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "النيل خالد وساحر وبيدّي الحياة، والناس بتحبه حب كبير.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1HT0JidjGwT1JJQ7FqzUzbafow98Z80Wk/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -1254,7 +1254,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "حب كبير واستنى طويل، وفي الآخر الحب جاب وجع.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1nuPHQ0SC4QrwuTtjTCp7oiIR1d2aI5Ea/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -1303,7 +1303,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "الشرق مهد الأنبيا والنور، ومش مقبول إن غاصب ياخد خيره، وراياتنا لسه عالية.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1nxE5o10CSou0elbCw2ZuoG60MeNxnPo8/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -1344,7 +1344,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "أرض العرب أرض الرسالات والنور، ورايتها لازم ترجع تكسر القيود.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1rLpJGdFQEzc-qBTSzdLRRU2ewI7r5RjD/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -1393,7 +1393,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "مصر لما تنادي، شبابها يلبّي، ويضحي بالمال والروح وليه الأجر.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1Nor2KtX2SMZ0n-nOYuUgrxQJLwBA-X7X/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -1438,7 +1438,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "كل المصريين فدا مصر، والشعب لما يتوحد بيبقى قوي وصلب.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1PWg_6yazPBjMKuCsNBTVuE8dqkPUBCh8/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -1459,7 +1459,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "الشاعر بيشخّص الطبيعة: الموج بيسمع، والوادي بيرد، والسحاب بيتناجى.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1HdjzY3F0S_QXVv8NSHVwuTtCuJP5VfDq/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -1508,7 +1508,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "الموت عند نعيمة حرية للروح من الجسد ومن هموم الدنيا، والروح خالدة.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/104sdtfw7FppWSw9c_aIZXNkU5DTtulZn/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -1553,7 +1553,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "الحل بإيدنا: الوحدة الوطنية واحترام العلم وإحياء اللغة العربية.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1JuPPElLcI0sYJhg1GkF5FpuUnbf89m3Y/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -1598,7 +1598,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "السعادة لغز، ومحدش يقدر يحكم عليها بشكل قاطع.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1qXdZurcp1RDwJIqfP1v6ZBYG-x_W0jW3/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -1643,7 +1643,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "العطاء سر الحياة زي المية، والأنانية بتهلك صاحبها زي النار.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/10LvGNdk1wQJJCYYZ9ZNtd-LfSrVEE7bu/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -1668,7 +1668,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "حنين المهاجر لوطنه، عايز يرجعله حتى لو بعد ما يموت.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1hOKdlXUGg943nH7X_0OXoY-V2wAmm--6/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -1717,7 +1717,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "القصيدة صرخة وجع بعد الهزيمة، والشاعر بيلوم نفسه وبيلوم اللي ما سمعوش التحذير.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/17Xp7yMzVAea4hnFieTxTypQgcLFYRNn2/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -1762,7 +1762,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "الشاعر غريب في مدينة قاسية، والحنين لقريته هو اللي بيدفّيه.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1Xp0VcXMVjRo--FVXhkKz-isS8YVpZGtQ/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -2324,7 +2324,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "العقل بيخلّي الإنسان حاسس ومسؤول، والجهل بيريّح صاحبه راحة مزيفة.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/1O4K61BLSnBG9PG_A9KcMlXUmT5w0AOXg/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -2489,7 +2489,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "الإنسان يعرف ماضيه وحاضره، أما المستقبل فغيب.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/167OGVvnnHBIaUYA1r741BzPUlMxBVeZb/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
@@ -2547,7 +2547,7 @@ export const BOOK_TEXTS_SEED_3SEC = [
    }
   ],
   "sum": "العلم من غير ضمير ممكن يتحول لأداة شر.",
-  "driveUrl": "",
+  "driveUrl": "https://drive.google.com/file/d/19mp2cuvloSCZ2LOWr6HIqzl9X9Ox746n/view",
   "grade": "3sec",
   "bookId": "arkan-2027-p2",
   "bookTitle": "أركان ٢٠٢٧ – الجزء الثاني"
