@@ -641,6 +641,11 @@ service cloud.firestore {
     match /center_attendance/{docId} { allow read, write: if isAdmin(); }
     match /center_payments/{docId} { allow read, write: if isAdmin(); }
 
+    // إجابات الكتاب QR: السيرفر بس (api/book-answers.js بالـ Admin SDK). الطالب ما يقدرش يقراها مباشرة.
+    match /book_answers/{docId} { allow read, write: if false; }
+    match /book_answer_tokens/{docId} { allow read, write: if false; }
+    match /book_answer_views/{docId} { allow read: if isAdmin(); allow write: if false; }
+
     match /{document=**} {
       allow read, write: if false;
     }

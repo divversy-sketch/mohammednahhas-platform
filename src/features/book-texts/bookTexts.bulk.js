@@ -32,7 +32,10 @@ function clean(t, i) {
   const items = (Array.isArray(t.items) ? t.items : [])
     .map((it) => ({ v: normVerse(it.v ?? it.verse ?? it.line ?? ''), e: String(it.e ?? it.explain ?? it.sharh ?? '').trim() }))
     .filter((it) => it.v);
+  // ملف جاهز فيه id ثابت (علشان الـQR يتطبع في الكتاب قبل الاستيراد): نحافظ عليه.
+  const id = /^[a-z0-9]+-[a-z2-9]{10}$/.test(String(t.id || '')) ? String(t.id) : '';
   return {
+    ...(id ? { id } : {}),
     title: String(t.title || '').trim(),
     unit: String(t.unit || '').trim(),
     no: Number(EN(t.no)) || i + 1,

@@ -142,14 +142,22 @@ export default function BookTextPage({ textId, user, userData }) {
   const t = state.text;
   const items = Array.isArray(t.items) ? t.items : [];
   const isPoem = items[0]?.v?.includes('✽');
+  // قطعة نثرية: شرح القطعة وتلخيصها بس، من غير صوت ومن غير النص الأصلي.
+  const isProse = t.kind === 'prose';
   return (
     <Shell userData={userData}>
       <main className="bt-wrap">
-        <div className="bt-ph"><span className="bt-pill">{t.unit} · نص {AN(t.no)}</span><h1>{t.title}</h1></div>
-        <AudioBox text={t} user={user} />
+        <div className="bt-ph"><span className="bt-pill">{t.unit} · {isProse ? 'قطعة' : 'نص'} {AN(t.no)}</span><h1>{t.title}</h1></div>
+        {!isProse && <AudioBox text={t} user={user} />}
         {t.intro && <div className="bt-say"><Marked text={t.intro} /></div>}
-        {items.length > 0 && <div className="bt-full"><h2>النص كامل</h2>{items.map((it, k) => <Verse key={k} v={it.v} full />)}</div>}
-        {items.length > 0 && <>
+        {isProse && items.length > 0 && <>
+          <h2 className="bt-sec">شرح القطعة</h2>
+          <div className="bt-cards">{items.map((it, k) => (
+            <div key={k} className="bt-vc"><span className="k">{AN(k + 1)}</span><p><Marked text={it.e} /></p></div>
+          ))}</div>
+        </>}
+        {!isProse && items.length > 0 && <div className="bt-full"><h2>النص كامل</h2>{items.map((it, k) => <Verse key={k} v={it.v} full />)}</div>}
+        {!isProse && items.length > 0 && <>
           <h2 className="bt-sec">الشرح {isPoem ? 'بيت بيت' : 'سطر سطر'}</h2>
           <div className="bt-cards">{items.map((it, k) => (
             <div key={k} className="bt-vc"><span className="k">{AN(k + 1)}</span><div className="t"><Verse v={it.v} /></div><p><Marked text={it.e} /></p></div>

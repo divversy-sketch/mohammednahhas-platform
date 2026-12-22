@@ -1,0 +1,12 @@
+/* صفحة الإجابات: نفس شكل صفحة النص، مع منع التحديد والنسخ */
+.ba{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ba-lock{font-size:44px;margin-bottom:6px}
+.ba-warn{background:var(--goldl);color:var(--ink);border-radius:16px;padding:10px 16px;margin:14px 0;font-weight:700;font-size:15px}
+.ba-q .t{font-family:"Baloo Bhaijaan 2","Readex Pro",sans-serif;font-weight:700;font-size:17px;color:var(--ink);white-space:pre-line}
+.ba-body{grid-column:2;display:grid;gap:6px;margin-top:4px}
+.ba-body p{margin:0;border-radius:12px;padding:6px 12px;white-space:pre-line}
+.ba-a{background:var(--teall);color:var(--teal);font-weight:700}
+.ba-why{background:var(--goldl)}
+.ba-not{background:transparent;border:1.5px dashed var(--line)}
+.ba-body b{font-family:Lalezar,sans-serif;font-weight:400;margin-inline-end:4px}
+@media print{.ba{display:none!important}}

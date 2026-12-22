@@ -4,9 +4,10 @@ import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { auth, db } from '../../services/firebase';
 import { getInitialRouteMode, isActiveAdminSnapshot, navigatePlatform } from '../../shared/core/debugTools.jsx';
 import { bookTextIdFromPath } from '../../features/book-texts/bookTexts.service.js';
+import { bookAnswerIdFromPath } from '../../features/book-answers/bookAnswers.ticket.js';
 
 // صفحة نص من الكتاب (/nus/<id>): بعد تسجيل الدخول الطالب يفضل على النص نفسه، ومايتحوّلش للوحة.
-const onBookTextPage = () => typeof window !== 'undefined' && Boolean(bookTextIdFromPath(window.location.pathname));
+const onBookTextPage = () => typeof window !== 'undefined' && Boolean(bookTextIdFromPath(window.location.pathname) || bookAnswerIdFromPath(window.location.pathname));
 
 const buildFallbackStudentProfile = (firebaseUser) => ({
   name: firebaseUser?.displayName || firebaseUser?.email?.split('@')?.[0] || 'طالب',
