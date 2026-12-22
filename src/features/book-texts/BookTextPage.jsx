@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../../services/firebase';
 import { AccountStatusScreen } from '@v2/student/AccountStatusScreen.jsx';
-import { bookGradeLabel, driveIdFrom, getBookText, goPath, gradeAllows, logBookTextView, markBookTextListened, toArabicDigits as AN } from './bookTexts.service.js';
+import { bookGradeLabel, getBookText, goPath, gradeAllows, logBookTextView, markBookTextListened, toArabicDigits as AN } from './bookTexts.service.js';
 import { ARKAN_DRIVE_AUDIO } from './bookTexts.driveAudio.js';
 import './book-texts.css';
 
@@ -46,20 +46,10 @@ function AudioBox({ text, user }) {
   const ref = useRef(null);
   const [speed, setSpeed] = useState(1);
   const marked = useRef(false);
-  const [driveFailed, setDriveFailed] = useState(false);
   useEffect(() => { if (ref.current) ref.current.playbackRate = speed; }, [speed]);
-  // لو الصوت لسه ما اتنقلش للمنصة، بيشتغل من درايف مباشرة
-  const driveId = !text.audioUrl ? (driveIdFrom(text.driveUrl) || ARKAN_DRIVE_AUDIO[text.id] || '') : '';
-  const src = text.audioUrl || (driveId ? `https://drive.google.com/uc?export=download&id=${driveId}` : '');
-  if (driveId && driveFailed) {
-    return (
-      <div className="bt-audio">
-        <div className="bt-audio__head"><span className="bt-audio__ic">{PLAY}</span>
-          <div><b>اسمع النص والشرح</b><small>الإلقاء الصح وبعده الشرح بيت بيت</small></div></div>
-        <iframe title="الصوت" src={`https://drive.google.com/file/d/${driveId}/preview`} style={{ width: '100%', height: 70, border: 0 }} allow="autoplay" />
-      </div>
-    );
-  }
+  // لو الصوت لسه ما اتنقلش للمنصة، الموقع بيجيبه من درايف ويشغّله بنفس المشغّل
+  const driveId = !text.audioUrl ? (ARKAN_DRIVE_AUDIO[text.id] || '') : '';
+  const src = text.audioUrl || (driveId ? `/api/book-audio?id=${driveId}` : '');
   if (!src) {
     return (
       <div className="bt-audio"><div className="bt-audio__head"><span className="bt-audio__ic">{PLAY}</span>
@@ -75,7 +65,7 @@ function AudioBox({ text, user }) {
     <div className="bt-audio">
       <div className="bt-audio__head"><span className="bt-audio__ic">{PLAY}</span>
         <div><b>اسمع النص والشرح</b><small>الإلقاء الصح وبعده الشرح بيت بيت</small></div></div>
-      <audio ref={ref} src={src} controls preload="metadata" controlsList="nodownload noplaybackrate" onPlay={onPlay} onError={() => driveId && setDriveFailed(true)} onContextMenu={(e) => e.preventDefault()}>
+      <audio ref={ref} src={src} controls preload="metadata" controlsList="nodownload noplaybackrate" onPlay={onPlay} onContextMenu={(e) => e.preventDefault()}>
         المتصفح بتاعك مش بيشغّل الصوت.
       </audio>
       <div className="bt-speed" role="group" aria-label="سرعة الصوت">
